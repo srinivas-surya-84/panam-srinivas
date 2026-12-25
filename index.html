@@ -24,6 +24,7 @@
       --accent: #0f766e;
       --accent-soft: rgba(15, 118, 110, 0.12);
       --accent-text: #0f766e;
+      --hero-bg: linear-gradient(135deg, #0f766e, #115e59);
       --danger: #dc2626;
       --warn: #d97706;
       --ok: #059669;
@@ -43,6 +44,7 @@
         --accent: #14b8a6;
         --accent-soft: rgba(20, 184, 166, 0.16);
         --accent-text: #2dd4bf;
+        --hero-bg: linear-gradient(135deg, #0f766e, #0d4a46);
         --danger: #f87171;
         --warn: #fbbf24;
         --ok: #34d399;
@@ -59,22 +61,110 @@
       --accent: #14b8a6;
       --accent-soft: rgba(20, 184, 166, 0.16);
       --accent-text: #2dd4bf;
+      --hero-bg: linear-gradient(135deg, #0f766e, #0d4a46);
       --danger: #f87171;
       --warn: #fbbf24;
       --ok: #34d399;
       --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+    /* Extra Light Themes */
+    :root[data-theme="light-sage"] {
+      --bg: #f3f5f0;
+      --surface: #fcfdfb;
+      --surface-2: #e7ece2;
+      --text: #1f2a22;
+      --muted: #5d6c60;
+      --border: #d5ded0;
+      --accent: #2f6645;
+      --accent-soft: rgba(47, 102, 69, 0.12);
+      --accent-text: #28573b;
+      --hero-bg: linear-gradient(135deg, #2f6645, #214a32);
+    }
+    :root[data-theme="light-sand"] {
+      --bg: #f8f3ec;
+      --surface: #fffcf8;
+      --surface-2: #efe6da;
+      --text: #2e241d;
+      --muted: #7a6657;
+      --border: #e3d5c5;
+      --accent: #b85c3e;
+      --accent-soft: rgba(184, 92, 62, 0.12);
+      --accent-text: #a14b30;
+      --hero-bg: linear-gradient(135deg, #b85c3e, #8f432c);
+    }
+    :root[data-theme="light-lavender"] {
+      --bg: #f4f2fa;
+      --surface: #fdfcff;
+      --surface-2: #e9e4f5;
+      --text: #231d36;
+      --muted: #685f85;
+      --border: #dbd3ec;
+      --accent: #6347b8;
+      --accent-soft: rgba(99, 71, 184, 0.12);
+      --accent-text: #563aa8;
+      --hero-bg: linear-gradient(135deg, #6347b8, #48308d);
+    }
+    /* Extra Dark Themes */
+    :root[data-theme="dark-forest"] {
+      --bg: #0c1410;
+      --surface: #14201a;
+      --surface-2: #1d2e25;
+      --text: #edf5f0;
+      --muted: #8ea698;
+      --border: #283d32;
+      --accent: #34a874;
+      --accent-soft: rgba(52, 168, 116, 0.17);
+      --accent-text: #56c993;
+      --hero-bg: linear-gradient(135deg, #256f4d, #194d36);
+      --danger: #f87171;
+      --warn: #fbbf24;
+      --ok: #4ade80;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    }
+    :root[data-theme="dark-plum"] {
+      --bg: #130f1a;
+      --surface: #1d1727;
+      --surface-2: #292136;
+      --text: #f5f0fb;
+      --muted: #a497b8;
+      --border: #382e4a;
+      --accent: #c084fc;
+      --accent-soft: rgba(192, 132, 252, 0.16);
+      --accent-text: #d2a4fd;
+      --hero-bg: linear-gradient(135deg, #7e49b8, #582f85);
+      --danger: #fb7185;
+      --warn: #fcd34d;
+      --ok: #34d399;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.42);
+    }
+    :root[data-theme="dark-amber"] {
+      --bg: #141210;
+      --surface: #1f1b17;
+      --surface-2: #2b251f;
+      --text: #f7f1e8;
+      --muted: #b0a291;
+      --border: #3b332b;
+      --accent: #e09f3e;
+      --accent-soft: rgba(224, 159, 62, 0.16);
+      --accent-text: #f0b861;
+      --hero-bg: linear-gradient(135deg, #a86b1d, #7a4b12);
+      --danger: #f87171;
+      --warn: #fbbf24;
+      --ok: #4ade80;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.42);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0; padding: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       background: var(--bg); color: var(--text);
-      height: 100%; overflow: hidden;
+      width: 100%; height: 100%; overflow: hidden;
     }
     .app-shell {
       display: flex; flex-direction: column;
-      height: 100dvh; max-width: 480px; margin: 0 auto;
-      background: var(--bg); position: relative;
+      position: fixed; inset: 0;
+      max-width: 480px; width: 100%; margin: 0 auto;
+      background: var(--bg); overflow: hidden;
     }
     /* Top Bar */
     .topbar {
@@ -86,7 +176,7 @@
     .brand { display: flex; align-items: center; gap: 8px; }
     .brand-icon {
       width: 30px; height: 30px; border-radius: 9px;
-      background: linear-gradient(135deg, #0f766e, #14b8a6);
+      background: var(--hero-bg);
       display: flex; align-items: center; justify-content: center;
       color: #fff; font-weight: 800; font-size: 16px;
       box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.75) inset;
@@ -155,13 +245,14 @@
       color: var(--muted); font-weight: 700; margin-bottom: 4px;
     }
     .amount-display {
-      display: flex; align-items: center; justify-content: center;
-      font-size: 36px; font-weight: 800; letter-spacing: -1px; line-height: 1.1;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 38px; font-weight: 800; letter-spacing: -1px; line-height: 1.1;
+      max-width: 100%;
     }
-    .amount-display .rs { font-size: 24px; color: var(--muted); margin-right: 4px; font-weight: 700; }
+    .amount-display .rs { font-size: 25px; color: var(--muted); margin-right: 4px; font-weight: 700; flex-shrink: 0; }
     .amount-input {
-      width: 100%; max-width: 220px; border: none; background: transparent;
-      color: var(--text); font: inherit; text-align: left; outline: none;
+      width: 1.25ch; min-width: 1.25ch; max-width: 9ch; border: none; background: transparent;
+      color: var(--text); font: inherit; text-align: center; outline: none;
       padding: 0; margin: 0; caret-color: var(--accent);
       font-variant-numeric: tabular-nums;
     }
@@ -244,7 +335,7 @@
     }
 
     .summary-hero {
-      background: linear-gradient(135deg, #0f766e, #115e59);
+      background: var(--hero-bg);
       color: #fff; border-radius: var(--radius); padding: 16px;
       margin-bottom: 12px; box-shadow: var(--shadow);
     }
@@ -311,8 +402,8 @@
     .txn-mid { flex: 1; min-width: 0; }
     .txn-cat { font-weight: 700; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .txn-sub { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .txn-right { text-align: right; flex-shrink: 0; }
-    .txn-amt { font-weight: 800; font-size: 14.5px; }
+    .txn-right { text-align: right; flex-shrink: 0; min-width: 80px; padding-left: 8px; }
+    .txn-amt { font-weight: 800; font-size: 18.5px; letter-spacing: -0.3px; font-variant-numeric: tabular-nums; }
     .txn-sync { font-size: 10px; color: var(--warn); font-weight: 700; }
 
     .empty-state {
@@ -323,7 +414,8 @@
     .bottom-nav {
       display: grid; grid-template-columns: repeat(3, 1fr);
       background: var(--surface); border-top: 1px solid var(--border);
-      padding: 6px 8px calc(6px + var(--safe-bot)); flex-shrink: 0;
+      padding: 6px 8px calc(6px + var(--safe-bot));
+      flex-shrink: 0; margin: 0;
     }
     .nav-btn {
       border: none; background: transparent; color: var(--muted);
@@ -376,6 +468,31 @@
       font-size: 12px; padding: 8px 10px; border-radius: 10px;
       background: var(--surface-2); color: var(--muted); margin-bottom: 10px; line-height: 1.4;
     }
+    .theme-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px;
+    }
+    .theme-chip {
+      border: 1.5px solid var(--border); background: var(--bg); color: var(--text);
+      border-radius: 11px; padding: 7px 6px; font-size: 11.5px; font-weight: 700;
+      display: flex; align-items: center; gap: 6px; cursor: pointer; text-align: left;
+      transition: border-color 0.12s, box-shadow 0.12s;
+    }
+    .theme-chip.active {
+      border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+    .theme-swatch {
+      width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0;
+      border: 1px solid rgba(128,128,128,0.3);
+    }
+    .refresh-row {
+      display: flex; gap: 8px; margin-bottom: 12px;
+    }
+    .refresh-btn {
+      width: 100%; padding: 9px 12px; border-radius: 11px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      font-size: 12.5px; font-weight: 700; cursor: pointer;
+    }
+    .refresh-btn:active { transform: scale(0.98); }
     .toast {
       position: fixed; left: 50%; bottom: calc(74px + var(--safe-bot));
       transform: translateX(-50%) translateY(20px);
@@ -492,7 +609,7 @@
   <nav class="bottom-nav">
     <button class="nav-btn active" data-tab="log"><span class="ni">＋</span>Log</button>
     <button class="nav-btn" data-tab="pulse"><span class="ni">◔</span>Pulse</button>
-    <button class="nav-btn" data-tab="history"><span class="ni">☰</span>History</button>
+    <button class="nav-btn" data-tab="history"><span class="ni">☰</span>Expenses</button>
   </nav>
 </div>
 
@@ -506,6 +623,10 @@
 
     <div class="status-banner" id="syncStatusText">Local mode (no Google Sheet URL configured yet).</div>
 
+    <div class="refresh-row">
+      <button id="refreshAppBtn" class="refresh-btn">↻ Refresh App (Pull Latest Update)</button>
+    </div>
+
     <div class="field">
       <label>Default Profile on This Phone</label>
       <select id="setDefaultProfile">
@@ -514,12 +635,8 @@
       </select>
     </div>
     <div class="field">
-      <label>Appearance Theme</label>
-      <select id="setTheme">
-        <option value="auto">Auto (Follow Phone)</option>
-        <option value="light">Light</option>
-        <option value="dark">Dark</option>
-      </select>
+      <label>Appearance Theme (Applies Instantly)</label>
+      <div id="themeGrid" class="theme-grid"></div>
     </div>
     <div class="field">
       <label>Google Apps Script Web App URL</label>
@@ -664,8 +781,43 @@ function saveLocal() {
   localStorage.setItem(LS_CFG, JSON.stringify(cfg));
 }
 
+const THEMES = [
+  { id: 'auto',           label: 'Auto',     bg: 'linear-gradient(135deg,#f4f6f8 50%,#0b1120 50%)', meta: '#0f766e' },
+  { id: 'light',          label: 'Teal',     bg: 'linear-gradient(135deg,#f4f6f8 50%,#0f766e 50%)', meta: '#0f766e' },
+  { id: 'light-sage',     label: 'Sage',     bg: 'linear-gradient(135deg,#f3f5f0 50%,#2f6645 50%)', meta: '#2f6645' },
+  { id: 'light-sand',     label: 'Sand',     bg: 'linear-gradient(135deg,#f8f3ec 50%,#b85c3e 50%)', meta: '#b85c3e' },
+  { id: 'light-lavender', label: 'Lavender', bg: 'linear-gradient(135deg,#f4f2fa 50%,#6347b8 50%)', meta: '#6347b8' },
+  { id: 'dark',           label: 'Night',    bg: 'linear-gradient(135deg,#0b1120 50%,#14b8a6 50%)', meta: '#0b1120' },
+  { id: 'dark-forest',    label: 'Forest',   bg: 'linear-gradient(135deg,#0c1410 50%,#34a874 50%)', meta: '#0c1410' },
+  { id: 'dark-plum',      label: 'Plum',     bg: 'linear-gradient(135deg,#130f1a 50%,#c084fc 50%)', meta: '#130f1a' },
+  { id: 'dark-amber',     label: 'Amber',    bg: 'linear-gradient(135deg,#141210 50%,#e09f3e 50%)', meta: '#141210' }
+];
+
 function applyTheme() {
-  document.documentElement.setAttribute('data-theme', cfg.theme || 'auto');
+  const id = THEMES.some(t => t.id === cfg.theme) ? cfg.theme : 'auto';
+  document.documentElement.setAttribute('data-theme', id);
+  const tObj = THEMES.find(t => t.id === id);
+  const metaEl = document.querySelector('meta[name="theme-color"]');
+  if (metaEl && tObj) metaEl.setAttribute('content', tObj.meta);
+}
+
+function renderThemePicker() {
+  const grid = document.getElementById('themeGrid');
+  if (!grid) return;
+  grid.innerHTML = THEMES.map(t => `
+    <button type="button" class="theme-chip ${cfg.theme === t.id ? 'active' : ''}" data-theme-id="${t.id}">
+      <span class="theme-swatch" style="background:${t.bg}"></span>
+      <span>${t.label}</span>
+    </button>
+  `).join('');
+  grid.querySelectorAll('.theme-chip').forEach(btn => {
+    btn.onclick = () => {
+      cfg.theme = btn.dataset.themeId;
+      applyTheme();
+      saveLocal();
+      renderThemePicker();
+    };
+  });
 }
 
 function setSyncDot(state, msg) {
@@ -690,6 +842,8 @@ function renderAmount() {
   const num = Number(amountStr) || 0;
   const formatted = amountStr ? num.toLocaleString('en-IN') : '';
   if (input.value !== formatted) input.value = formatted;
+  const visualLen = Math.max(1, formatted.length);
+  input.style.width = `${visualLen + 0.35}ch`;
   if (num <= 0) {
     btn.disabled = true;
     btn.textContent = 'Log ₹0';
@@ -737,33 +891,46 @@ function renderPulse() {
     b.classList.toggle('active', b.dataset.p === pulseProfile);
   });
 
+  const normMonth = (e) => String(e.Month || monthOf(e.Date)).slice(0, 7);
+  const normProf = (p) => String(p || '').trim();
+  const normCat = (c) => String(c || '').trim();
+  const catBudget = (catId) => {
+    const raw = cfg.budgets ? cfg.budgets[catId] : undefined;
+    if (raw !== undefined && raw !== null && raw !== '') return Math.max(0, Number(raw) || 0);
+    const meta = CATEGORIES.find(x => x.id === catId);
+    return meta ? meta.defaultBudget : 0;
+  };
+
   const activeList = entries.filter(e =>
-    e.Status !== 'Deleted' &&
-    (e.Month || monthOf(e.Date)) === pulseMonth &&
-    (pulseProfile === 'Combined' || e.Profile === pulseProfile)
+    String(e.Status || '').trim() !== 'Deleted' &&
+    normMonth(e) === pulseMonth &&
+    (pulseProfile === 'Combined' || normProf(e.Profile) === pulseProfile)
   );
 
-  // Totals for budgeted categories
-  let budgetedSpent = 0, budgetedCap = 0;
+  // Totals for budgeted categories + track-only awareness
+  let budgetedSpent = 0, budgetedCap = 0, allSpent = 0;
   const byCat = {};
   CATEGORIES.forEach(c => {
     byCat[c.id] = { total: 0, count: 0, subs: {} };
     c.subs.forEach(s => byCat[c.id].subs[s] = 0);
-    const b = Number(cfg.budgets[c.id]) || 0;
+    const b = catBudget(c.id);
     if (b > 0) budgetedCap += b;
   });
 
   activeList.forEach(e => {
     const amt = Number(e.Amount) || 0;
-    if (!byCat[e.Category]) byCat[e.Category] = { total: 0, count: 0, subs: {} };
-    byCat[e.Category].total += amt;
-    byCat[e.Category].count += 1;
-    byCat[e.Category].subs[e.Subcategory] = (byCat[e.Category].subs[e.Subcategory] || 0) + amt;
-    if ((Number(cfg.budgets[e.Category]) || 0) > 0) budgetedSpent += amt;
+    const cid = normCat(e.Category);
+    if (!byCat[cid]) byCat[cid] = { total: 0, count: 0, subs: {} };
+    byCat[cid].total += amt;
+    byCat[cid].count += 1;
+    byCat[cid].subs[e.Subcategory] = (byCat[cid].subs[e.Subcategory] || 0) + amt;
+    allSpent += amt;
+    if (catBudget(cid) > 0) budgetedSpent += amt;
   });
 
   const pct = budgetedCap > 0 ? Math.round((budgetedSpent / budgetedCap) * 100) : 0;
   const rem = budgetedCap - budgetedSpent;
+  const trackOnlySpent = Math.max(0, allSpent - budgetedSpent);
 
   // Days remaining in selected month
   const [yy, mm] = pulseMonth.split('-').map(Number);
@@ -781,13 +948,14 @@ function renderPulse() {
   const bar = document.getElementById('heroBar');
   bar.style.width = Math.min(100, pct) + '%';
   bar.classList.toggle('over', rem < 0);
-  document.getElementById('heroRemaining').textContent = rem >= 0 ? `${fmtINR(rem)} left of ${fmtINR(budgetedCap)}` : `Over by ${fmtINR(Math.abs(rem))}`;
+  const remText = rem >= 0 ? `${fmtINR(rem)} left of ${fmtINR(budgetedCap)}` : `Over by ${fmtINR(Math.abs(rem))}`;
+  document.getElementById('heroRemaining').textContent = trackOnlySpent > 0 ? `${remText} · +${fmtINR(trackOnlySpent)} track-only` : remText;
   document.getElementById('heroPace').textContent = rem >= 0 ? `${fmtINR(safePace)}/day (${daysLeft}d left)` : 'Over cap';
 
   const cards = document.getElementById('pulseCards');
   cards.innerHTML = CATEGORIES.map(c => {
     const d = byCat[c.id];
-    const cap = Number(cfg.budgets[c.id]) || 0;
+    const cap = catBudget(c.id);
     const isTrackOnly = cap <= 0;
     const p = isTrackOnly ? 0 : Math.round((d.total / cap) * 100);
     const fillCls = p > 100 ? 'over' : (p >= 80 ? 'warn' : '');
@@ -1054,9 +1222,9 @@ function closeModal(id) { document.getElementById(id).classList.remove('open'); 
 
 document.getElementById('settingsBtn').onclick = () => {
   document.getElementById('setDefaultProfile').value = cfg.defaultProfile;
-  document.getElementById('setTheme').value = cfg.theme;
   document.getElementById('setApiUrl').value = cfg.apiUrl;
   document.getElementById('setPin').value = cfg.pin;
+  renderThemePicker();
   document.getElementById('budgetInputs').innerHTML = CATEGORIES.map(c => `
     <span>${c.emoji} ${c.id}</span>
     <input type="number" min="0" step="500" data-bcat="${c.id}" value="${cfg.budgets[c.id] ?? c.defaultBudget}" />
@@ -1064,9 +1232,25 @@ document.getElementById('settingsBtn').onclick = () => {
   openModal('settingsModal');
 };
 
+document.getElementById('refreshAppBtn').onclick = async () => {
+  const btn = document.getElementById('refreshAppBtn');
+  btn.disabled = true;
+  btn.textContent = '↻ Refreshing...';
+  try {
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r => r.update().catch(() => {})));
+    }
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    }
+  } catch {}
+  window.location.reload();
+};
+
 function readSettingsForm() {
   cfg.defaultProfile = document.getElementById('setDefaultProfile').value;
-  cfg.theme = document.getElementById('setTheme').value;
   cfg.apiUrl = document.getElementById('setApiUrl').value.trim();
   cfg.pin = document.getElementById('setPin').value.trim();
   document.querySelectorAll('#budgetInputs input').forEach(inp => {
