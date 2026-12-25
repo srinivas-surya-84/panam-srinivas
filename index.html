@@ -647,7 +647,10 @@
       <input id="setPin" type="password" inputmode="numeric" placeholder="e.g., 2511" />
     </div>
 
-    <div class="section-title" style="margin-top:14px;">Monthly Budgets (₹ · 0 = Track Only)</div>
+    <div class="section-title" style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;">
+      <span>Monthly Budgets (₹ · 0 = Unbudgeted)</span>
+      <button type="button" id="resetBudgetsBtn" class="small-btn" style="padding:3px 8px;font-size:10.5px;">Reset defaults</button>
+    </div>
     <div id="budgetInputs" class="budget-grid" style="margin-bottom:12px;"></div>
 
     <div class="btn-row">
@@ -928,9 +931,11 @@ function renderPulse() {
     if (catBudget(cid) > 0) budgetedSpent += amt;
   });
 
+  // Hero total always includes every active entry for the selected profile/month (never hides entries when a device has budget=0)
+  const heroTotal = allSpent;
   const pct = budgetedCap > 0 ? Math.round((budgetedSpent / budgetedCap) * 100) : 0;
   const rem = budgetedCap - budgetedSpent;
-  const trackOnlySpent = Math.max(0, allSpent - budgetedSpent);
+  const nonBudgetedSpent = Math.max(0, allSpent - budgetedSpent);
 
   // Days remaining in selected month
   const [yy, mm] = pulseMonth.split('-').map(Number);
@@ -942,14 +947,14 @@ function renderPulse() {
   }
   const safePace = Math.max(0, Math.round(rem / daysLeft));
 
-  document.getElementById('heroLabel').textContent = `${pulseProfile === 'Combined' ? 'Combined' : pulseProfile} · Variable Budget`;
+  document.getElementById('heroLabel').textContent = `${pulseProfile === 'Combined' ? 'Combined' : pulseProfile} · Total Spend`;
   document.getElementById('heroPct').textContent = `${pct}%`;
-  document.getElementById('heroSpent').textContent = fmtINR(budgetedSpent);
+  document.getElementById('heroSpent').textContent = fmtINR(heroTotal);
   const bar = document.getElementById('heroBar');
   bar.style.width = Math.min(100, pct) + '%';
   bar.classList.toggle('over', rem < 0);
   const remText = rem >= 0 ? `${fmtINR(rem)} left of ${fmtINR(budgetedCap)}` : `Over by ${fmtINR(Math.abs(rem))}`;
-  document.getElementById('heroRemaining').textContent = trackOnlySpent > 0 ? `${remText} · +${fmtINR(trackOnlySpent)} track-only` : remText;
+  document.getElementById('heroRemaining').textContent = nonBudgetedSpent > 0 ? `${remText} (incl. ${fmtINR(nonBudgetedSpent)} unbudgeted)` : remText;
   document.getElementById('heroPace').textContent = rem >= 0 ? `${fmtINR(safePace)}/day (${daysLeft}d left)` : 'Over cap';
 
   const cards = document.getElementById('pulseCards');
@@ -1247,6 +1252,16 @@ document.getElementById('refreshAppBtn').onclick = async () => {
     }
   } catch {}
   window.location.reload();
+};
+
+document.getElementById('resetBudgetsBtn').onclick = () => {
+  cfg.budgets = Object.fromEntries(CATEGORIES.map(c => [c.id, c.defaultBudget]));
+  document.querySelectorAll('#budgetInputs input').forEach(inp => {
+    inp.value = cfg.budgets[inp.dataset.bcat] ?? 0;
+  });
+  saveLocal();
+  renderPulse();
+  toast('Budgets reset to defaults (₹32,000)');
 };
 
 function readSettingsForm() {
