@@ -774,16 +774,33 @@ const CATEGORIES = [
   { id: 'Groceries', emoji: '🥦', short: 'Groceries', subs: ['Online', 'Offline'], defaultBudget: 6000 },
   { id: 'Shopping', emoji: '🛍️', short: 'Shopping', subs: ['Clothes', 'Home Decor', 'Tech', 'Misc'], defaultBudget: 10000 },
   { id: 'Local Commute', emoji: '🛺', short: 'Commute', subs: ['Auto / Cab', 'Metro / Bus', 'Fuel / Parking'], defaultBudget: 6000 },
-  { id: 'NCBS Commute', emoji: '🚌', short: 'NCBS Comm.', subs: ['Auto / Cab', 'Metro / Bus', 'Fuel / Parking'], defaultBudget: 0 },
-  { id: 'NCBS Expenses', emoji: '🎓', short: 'NCBS Exp.', subs: ['Food / Canteen', 'Work / Lab', 'Travel / Misc'], defaultBudget: 0 }
+  { id: 'Travel', emoji: '✈️', short: 'Travel', subs: ['Flights / Trains', 'Stay / Hotel', 'Local', 'Misc'], defaultBudget: 0 },
+  { id: 'NCBS', emoji: '🎓', short: 'NCBS', subs: ['Auto/Cab', 'Metro', 'Canteen', 'Misc'], defaultBudget: 0 }
 ];
 
 const LEGACY_CAT_MAP = {
-  'Local Commute (Us)': 'Local Commute'
+  'Local Commute (Us)': 'Local Commute',
+  'NCBS Commute': 'NCBS',
+  'NCBS Expenses': 'NCBS'
+};
+const LEGACY_NCBS_SUB_MAP = {
+  'Auto / Cab': 'Auto/Cab',
+  'Metro / Bus': 'Metro',
+  'Food / Canteen': 'Canteen',
+  'Fuel / Parking': 'Misc',
+  'Work / Lab': 'Misc',
+  'Travel / Misc': 'Misc'
 };
 const canonCat = (c) => {
   const s = String(c || '').trim();
   return LEGACY_CAT_MAP[s] || s;
+};
+const canonSub = (catId, sub) => {
+  const s = String(sub || '').trim();
+  if (canonCat(catId) === 'NCBS') {
+    return LEGACY_NCBS_SUB_MAP[s] || s || 'Misc';
+  }
+  return s;
 };
 const normProf = (p) => String(p || '').trim();
 
@@ -827,11 +844,17 @@ function loadCfg() {
   };
   try {
     const saved = JSON.parse(localStorage.getItem(LS_CFG) || '{}');
-    const budgets = { ...defaults.budgets, ...(saved.budgets || {}) };
-    if (budgets['Local Commute (Us)'] !== undefined && saved.budgets && saved.budgets['Local Commute'] === undefined) {
+    const savedBudgets = saved.budgets || {};
+    const budgets = { ...defaults.budgets, ...savedBudgets };
+    if (budgets['Local Commute (Us)'] !== undefined && savedBudgets['Local Commute'] === undefined) {
       budgets['Local Commute'] = budgets['Local Commute (Us)'];
     }
     delete budgets['Local Commute (Us)'];
+    if (savedBudgets['NCBS'] === undefined && (savedBudgets['NCBS Commute'] !== undefined || savedBudgets['NCBS Expenses'] !== undefined)) {
+      budgets['NCBS'] = (Number(savedBudgets['NCBS Commute']) || 0) + (Number(savedBudgets['NCBS Expenses']) || 0);
+    }
+    delete budgets['NCBS Commute'];
+    delete budgets['NCBS Expenses'];
     return { ...defaults, ...saved, budgets };
   } catch { return defaults; }
 }
@@ -991,10 +1014,11 @@ function renderPulse() {
   activeList.forEach(e => {
     const amt = Number(e.Amount) || 0;
     const cid = canonCat(e.Category);
+    const sid = canonSub(cid, e.Subcategory);
     if (!byCat[cid]) byCat[cid] = { total: 0, count: 0, subs: {} };
     byCat[cid].total += amt;
     byCat[cid].count += 1;
-    byCat[cid].subs[e.Subcategory] = (byCat[cid].subs[e.Subcategory] || 0) + amt;
+    byCat[cid].subs[sid] = (byCat[cid].subs[sid] || 0) + amt;
     allSpent += amt;
     if (catBudget(cid) > 0) budgetedSpent += amt;
   });
@@ -1072,7 +1096,11 @@ function renderHistory() {
   const list = entries
     .filter(e => String(e.Status || '').trim() !== 'Deleted')
     .filter(e => histProfile === 'Combined' || normProf(e.Profile).toLowerCase() === histProfile.toLowerCase())
-    .filter(e => !q || `${canonCat(e.Category)} ${e.Subcategory} ${e.Note} ${e.Profile} ${e.Date}`.toLowerCase().includes(q))
+    .filter(e => {
+      const cId = canonCat(e.Category);
+      const sId = canonSub(cId, e.Subcategory);
+      return !q || `${cId} ${sId} ${e.Note} ${e.Profile} ${e.Date}`.toLowerCase().includes(q);
+    })
     .sort((a, b) => (b.Date || '').localeCompare(a.Date || '') || (b.Timestamp || '').localeCompare(a.Timestamp || ''));
 
   document.getElementById('histCount').textContent = `${list.length} ${list.length === 1 ? 'item' : 'items'}`;
@@ -1089,6 +1117,7 @@ function renderHistory() {
     const daySum = items.reduce((s, x) => s + (Number(x.Amount) || 0), 0);
     const rows = items.map(e => {
       const catId = canonCat(e.Category);
+      const subId = canonSub(catId, e.Subcategory);
       const prof = normProf(e.Profile) || 'Srinivas';
       const catObj = CATEGORIES.find(c => c.id === catId);
       const isPending = queuedIds.has(e.Entry_ID);
@@ -1096,7 +1125,7 @@ function renderHistory() {
         <div class="txn-item" data-id="${e.Entry_ID}">
           <div class="txn-badge ${prof === 'Gagana' ? 'gagana' : ''}">${prof[0]}</div>
           <div class="txn-mid">
-            <div class="txn-cat">${catObj ? catObj.emoji + ' ' : ''}${catId} · ${e.Subcategory}</div>
+            <div class="txn-cat">${catObj ? catObj.emoji + ' ' : ''}${catId} · ${subId}</div>
             <div class="txn-sub">${e.Note ? e.Note : prof}</div>
           </div>
           <div class="txn-right">
@@ -1146,9 +1175,15 @@ async function flushQueueAndPull(showFeedback = false) {
     }
     const res = await callApi({ action: 'list' });
     if (res && Array.isArray(res.entries)) {
-      const remoteMap = new Map(res.entries.map(e => [e.Entry_ID, { ...e, Category: canonCat(e.Category) }]));
+      const remoteMap = new Map(res.entries.map(e => {
+        const cid = canonCat(e.Category);
+        return [e.Entry_ID, { ...e, Category: cid, Subcategory: canonSub(cid, e.Subcategory) }];
+      }));
       // Keep any entries logged while sync was in flight
-      queue.forEach(qItem => remoteMap.set(qItem.Entry_ID, { ...qItem, Category: canonCat(qItem.Category) }));
+      queue.forEach(qItem => {
+        const cid = canonCat(qItem.Category);
+        remoteMap.set(qItem.Entry_ID, { ...qItem, Category: cid, Subcategory: canonSub(cid, qItem.Subcategory) });
+      });
       entries = Array.from(remoteMap.values());
       saveLocal();
       renderPulse();
@@ -1285,9 +1320,13 @@ document.getElementById('searchInput').oninput = renderHistory;
 document.getElementById('syncNowBtn').onclick = () => flushQueueAndPull(true);
 document.getElementById('csvBtn').onclick = () => {
   const header = ['Entry_ID','Timestamp','Date','Month','Profile','Category','Subcategory','Amount','Note','Status'];
-  const rows = entries.filter(e => String(e.Status || '').trim() !== 'Deleted').map(e =>
-    header.map(h => `"${String((h === 'Category' ? canonCat(e[h]) : e[h]) ?? '').replace(/"/g, '""')}"`).join(',')
-  );
+  const rows = entries.filter(e => String(e.Status || '').trim() !== 'Deleted').map(e => {
+    const cid = canonCat(e.Category);
+    return header.map(h => {
+      const val = h === 'Category' ? cid : (h === 'Subcategory' ? canonSub(cid, e[h]) : e[h]);
+      return `"${String(val ?? '').replace(/"/g, '""')}"`;
+    }).join(',');
+  });
   const blob = new Blob([[header.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -1385,7 +1424,7 @@ function openEditModal(id) {
   document.getElementById('editProfile').value = normProf(e.Profile) || 'Srinivas';
   document.getElementById('editCat').innerHTML = CATEGORIES.map(c => `<option value="${c.id}">${c.id}</option>`).join('');
   document.getElementById('editCat').value = catId;
-  populateEditSubs(catId, e.Subcategory);
+  populateEditSubs(catId, canonSub(catId, e.Subcategory));
   document.getElementById('editAmt').value = e.Amount;
   document.getElementById('editNote').value = e.Note || '';
   openModal('editModal');
