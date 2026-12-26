@@ -391,6 +391,25 @@
       color: var(--text); font-size: 14.5px; outline: none;
     }
     .history-bar input:focus { border-color: var(--accent); }
+    .filter-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;
+    }
+    .filter-select {
+      width: 100%; padding: 9px 10px; border-radius: 12px;
+      border: 1.5px solid var(--border); background: var(--surface);
+      color: var(--text); font-size: 13px; font-weight: 700; outline: none;
+    }
+    .filter-select:focus { border-color: var(--accent); }
+    .filter-select:disabled { opacity: 0.55; }
+    .filter-meta {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; margin-bottom: 8px; font-size: 12.5px; color: var(--muted); font-weight: 700;
+    }
+    .filter-meta strong { color: var(--text); font-variant-numeric: tabular-nums; }
+    .clear-filter-btn {
+      border: none; background: transparent; color: var(--accent-text);
+      font-size: 12px; font-weight: 800; padding: 2px 4px; cursor: pointer;
+    }
     .small-btn {
       padding: 0 11px; border-radius: 12px; border: 1px solid var(--border);
       background: var(--surface); color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer;
@@ -644,12 +663,23 @@
         <input id="searchInput" type="search" placeholder="Search note, category..." />
       </div>
       <div class="controls-row" style="margin-bottom:8px;">
-        <div class="seg" id="histProfileSeg">
+        <div class="seg" id="histProfileSeg" style="width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;">
           <button data-p="Combined" class="active">Combined</button>
           <button data-p="Srinivas">Srinivas</button>
           <button data-p="Gagana">Gagana</button>
         </div>
-        <span id="histCount" style="font-size:12.5px;color:var(--muted);font-weight:700;">0 items</span>
+      </div>
+      <div class="filter-row">
+        <select id="histCatFilter" class="filter-select" aria-label="Filter by category">
+          <option value="All">All categories</option>
+        </select>
+        <select id="histSubFilter" class="filter-select" aria-label="Filter by sub-category" disabled>
+          <option value="All">All sub-categories</option>
+        </select>
+      </div>
+      <div class="filter-meta">
+        <span id="histCount">0 items</span>
+        <button id="clearHistFiltersBtn" class="clear-filter-btn" style="display:none;">Clear filters</button>
       </div>
       <div id="historyList"></div>
     </section>
@@ -871,6 +901,8 @@ let selectedDate = localISO();
 let pulseMonth = monthOf(selectedDate);
 let pulseProfile = 'Combined';
 let histProfile = 'Combined';
+let histCat = 'All';
+let histSub = 'All';
 let openPulseCats = new Set();
 
 function saveLocal() {
@@ -1087,7 +1119,31 @@ function renderPulse() {
 }
 
 // ===== RENDER HISTORY VIEW =====
+function renderHistFilters() {
+  const catSel = document.getElementById('histCatFilter');
+  const subSel = document.getElementById('histSubFilter');
+  if (catSel.options.length <= 1) {
+    catSel.innerHTML = `<option value="All">All categories</option>` +
+      CATEGORIES.map(c => `<option value="${c.id}">${c.emoji} ${c.id}</option>`).join('');
+  }
+  catSel.value = histCat;
+  if (histCat === 'All') {
+    subSel.innerHTML = `<option value="All">All sub-categories</option>`;
+    subSel.value = 'All';
+    subSel.disabled = true;
+  } else {
+    const catObj = CATEGORIES.find(c => c.id === histCat);
+    const subs = catObj ? catObj.subs : [];
+    subSel.innerHTML = `<option value="All">All ${catObj ? catObj.short : ''}</option>` +
+      subs.map(s => `<option value="${s}">${s}</option>`).join('');
+    subSel.disabled = false;
+    if (!subs.includes(histSub)) histSub = 'All';
+    subSel.value = histSub;
+  }
+}
+
 function renderHistory() {
+  renderHistFilters();
   document.querySelectorAll('#histProfileSeg button').forEach(b => {
     b.classList.toggle('active', b.dataset.p === histProfile);
   });
@@ -1100,14 +1156,19 @@ function renderHistory() {
     .filter(e => {
       const cId = canonCat(e.Category);
       const sId = canonSub(cId, e.Subcategory);
+      if (histCat !== 'All' && cId !== histCat) return false;
+      if (histCat !== 'All' && histSub !== 'All' && sId !== histSub) return false;
       return !q || `${cId} ${sId} ${e.Note} ${e.Profile} ${e.Date}`.toLowerCase().includes(q);
     })
     .sort((a, b) => (b.Date || '').localeCompare(a.Date || '') || (b.Timestamp || '').localeCompare(a.Timestamp || ''));
 
-  document.getElementById('histCount').textContent = `${list.length} ${list.length === 1 ? 'item' : 'items'}`;
+  const filteredSum = list.reduce((s, x) => s + (Number(x.Amount) || 0), 0);
+  document.getElementById('histCount').innerHTML = `${list.length} ${list.length === 1 ? 'item' : 'items'} · <strong>${fmtINR(filteredSum)}</strong>`;
+  const hasFilter = histCat !== 'All' || histSub !== 'All' || q.length > 0;
+  document.getElementById('clearHistFiltersBtn').style.display = hasFilter ? '' : 'none';
   const container = document.getElementById('historyList');
   if (!list.length) {
-    container.innerHTML = `<div class="empty-state">No expenses logged yet.<br>Tap <strong>Log</strong> to add your first entry.</div>`;
+    container.innerHTML = `<div class="empty-state">${hasFilter ? 'No matching expenses for this filter.' : 'No expenses logged yet.<br>Tap <strong>Log</strong> to add your first entry.'}</div>`;
     return;
   }
 
@@ -1317,6 +1378,21 @@ document.querySelectorAll('#pulseProfileSeg button').forEach(b => {
 document.querySelectorAll('#histProfileSeg button').forEach(b => {
   b.onclick = () => { histProfile = b.dataset.p; renderHistory(); };
 });
+document.getElementById('histCatFilter').onchange = (e) => {
+  histCat = e.target.value;
+  histSub = 'All';
+  renderHistory();
+};
+document.getElementById('histSubFilter').onchange = (e) => {
+  histSub = e.target.value;
+  renderHistory();
+};
+document.getElementById('clearHistFiltersBtn').onclick = () => {
+  histCat = 'All';
+  histSub = 'All';
+  document.getElementById('searchInput').value = '';
+  renderHistory();
+};
 document.getElementById('searchInput').oninput = renderHistory;
 document.getElementById('syncNowBtn').onclick = () => flushQueueAndPull(true);
 document.getElementById('csvBtn').onclick = () => {
