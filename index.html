@@ -175,30 +175,23 @@
       background: var(--surface); border-bottom: 1px solid var(--border);
       gap: 8px; flex-shrink: 0; z-index: 10;
     }
-    .brand { display: flex; align-items: center; gap: 8px; }
+    .brand { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .brand-icon {
       width: 30px; height: 30px; border-radius: 9px;
       background: var(--hero-bg);
       display: flex; align-items: center; justify-content: center;
-      color: #fff; font-weight: 800; font-size: 16px;
+      color: #fff; font-weight: 800; font-size: 16px; flex-shrink: 0;
       box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.75) inset;
     }
-    .brand-name { font-weight: 800; font-size: 17px; letter-spacing: -0.3px; }
-    .sync-dot {
-      width: 8px; height: 8px; border-radius: 50%;
-      background: var(--muted); display: inline-block; margin-left: 2px;
-      transition: background 0.2s;
-    }
-    .sync-dot.ok { background: var(--ok); }
-    .sync-dot.pending { background: var(--warn); }
-    .sync-dot.err { background: var(--danger); }
+    .brand-name { font-weight: 800; font-size: 17px; letter-spacing: -0.3px; white-space: nowrap; }
 
-    .top-actions { display: flex; align-items: center; gap: 7px; }
+    .top-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
     .date-pill {
       position: relative; display: flex; align-items: center; gap: 6px;
       background: var(--surface-2); border: 1px solid var(--border);
-      border-radius: 999px; padding: 8px 13px; min-height: 40px;
+      border-radius: 999px; padding: 8px 12px; min-height: 40px;
       font-size: 13.5px; font-weight: 700; color: var(--text); cursor: pointer;
+      white-space: nowrap;
     }
     .date-pill input[type="date"] {
       position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer;
@@ -313,6 +306,20 @@
     .controls-row {
       display: flex; align-items: center; justify-content: space-between;
       flex-wrap: wrap; gap: 8px; margin-bottom: 12px;
+    }
+    .pulse-controls {
+      display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px;
+    }
+    .pulse-controls .month-nav {
+      width: 100%; justify-content: space-between; padding: 5px 8px; min-height: 44px;
+    }
+    .pulse-controls .month-nav span { flex: 1; font-size: 15px; }
+    .pulse-controls .month-nav button { width: 38px; height: 34px; font-size: 22px; }
+    .pulse-controls .seg {
+      width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; min-height: 44px;
+    }
+    .pulse-controls .seg button {
+      width: 100%; padding: 9px 6px; font-size: 13px;
     }
     .month-nav {
       display: flex; align-items: center; gap: 4px;
@@ -468,35 +475,76 @@
       padding: 11px 14px; border-radius: 12px; border: none;
       background: rgba(220, 38, 38, 0.14); color: var(--danger); font-weight: 700; font-size: 14px; cursor: pointer;
     }
-    .budget-grid { display: grid; grid-template-columns: 1fr 110px; gap: 8px; align-items: center; }
-    .budget-grid span { font-size: 13px; font-weight: 600; }
+    /* Full-Screen Settings Page */
+    .settings-page {
+      position: fixed; inset: 0; background: var(--bg);
+      display: none; flex-direction: column; z-index: 60;
+      max-width: 480px; width: 100%; margin: 0 auto;
+    }
+    .settings-page.open { display: flex; }
+    .settings-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: calc(12px + var(--safe-top)) 16px 12px;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .settings-header h3 { margin: 0; font-size: 18px; font-weight: 800; }
+    .settings-body {
+      flex: 1; min-height: 0; overflow-y: auto;
+      padding: 16px 16px calc(24px + var(--safe-bot));
+      -webkit-overflow-scrolling: touch;
+    }
+    .settings-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px 14px; margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .settings-footer {
+      display: flex; gap: 10px;
+      padding: 12px 16px calc(12px + min(var(--safe-bot), 16px));
+      background: var(--surface); border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .budget-grid { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
+    .budget-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .budget-row span { font-size: 14px; font-weight: 600; flex: 1; }
+    .budget-row input {
+      width: 116px; padding: 10px 12px; border-radius: 11px;
+      border: 1.5px solid var(--border); background: var(--bg);
+      color: var(--text); font-size: 15px; font-weight: 700; text-align: right;
+      font-variant-numeric: tabular-nums; outline: none; flex-shrink: 0;
+    }
+    .budget-row input:focus { border-color: var(--accent); }
     .status-banner {
-      font-size: 12px; padding: 8px 10px; border-radius: 10px;
-      background: var(--surface-2); color: var(--muted); margin-bottom: 10px; line-height: 1.4;
+      font-size: 13px; padding: 11px 13px; border-radius: 12px;
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--muted); margin-bottom: 12px; line-height: 1.45;
     }
     .theme-grid {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px;
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 4px;
     }
     .theme-chip {
       border: 1.5px solid var(--border); background: var(--bg); color: var(--text);
-      border-radius: 11px; padding: 7px 6px; font-size: 11.5px; font-weight: 700;
-      display: flex; align-items: center; gap: 6px; cursor: pointer; text-align: left;
+      border-radius: 13px; padding: 12px 12px; font-size: 13.5px; font-weight: 700;
+      display: flex; align-items: center; gap: 10px; cursor: pointer; text-align: left;
       transition: border-color 0.12s, box-shadow 0.12s;
     }
     .theme-chip.active {
       border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft);
     }
     .theme-swatch {
-      width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0;
+      width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
       border: 1px solid rgba(128,128,128,0.3);
     }
     .refresh-row {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px;
     }
     .refresh-btn {
-      width: 100%; padding: 10px 12px; border-radius: 11px;
-      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
-      font-size: 12.5px; font-weight: 700; cursor: pointer;
+      width: 100%; padding: 11px 12px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      font-size: 13px; font-weight: 700; cursor: pointer; box-shadow: var(--shadow);
     }
     .refresh-btn.full { grid-column: 1 / -1; }
     .refresh-btn:active { transform: scale(0.98); }
@@ -517,15 +565,12 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-icon">₹</div>
-      <div>
-        <span class="brand-name">Panam</span>
-        <span id="syncDot" class="sync-dot" title="Sync status"></span>
-      </div>
+      <span class="brand-name">Panam</span>
     </div>
     <div class="top-actions">
       <label class="date-pill" title="Select transaction date">
         <span>📅</span>
-        <span id="datePillLabel">Today</span>
+        <span id="datePillLabel">Date</span>
         <input type="date" id="txnDate" />
       </label>
       <button id="profileBtn" class="profile-chip" title="Switch active profile (Srinivas / Gagana)">S</button>
@@ -564,11 +609,11 @@
 
     <!-- TAB 2: PULSE -->
     <section id="view-pulse" class="view">
-      <div class="controls-row">
+      <div class="pulse-controls">
         <div class="month-nav">
-          <button id="prevMonthBtn">‹</button>
+          <button id="prevMonthBtn" aria-label="Previous month">‹</button>
           <span id="pulseMonthLabel">Jan 2027</span>
-          <button id="nextMonthBtn">›</button>
+          <button id="nextMonthBtn" aria-label="Next month">›</button>
         </div>
         <div class="seg" id="pulseProfileSeg">
           <button data-p="Combined" class="active">Combined</button>
@@ -618,14 +663,14 @@
   </nav>
 </div>
 
-<!-- SETTINGS MODAL -->
-<div id="settingsModal" class="modal-backdrop">
-  <div class="modal">
-    <div class="modal-head">
-      <h3>Panam Settings</h3>
-      <button class="icon-btn" onclick="closeModal('settingsModal')">✕</button>
-    </div>
+<!-- FULL-SCREEN SETTINGS PAGE -->
+<div id="settingsModal" class="settings-page" role="dialog" aria-label="Panam Settings">
+  <header class="settings-header">
+    <h3>Panam Settings</h3>
+    <button class="icon-btn settings-btn" onclick="closeModal('settingsModal')" aria-label="Close Settings">✕</button>
+  </header>
 
+  <div class="settings-body">
     <div class="status-banner" id="syncStatusText">Local mode (no Google Sheet URL configured yet).</div>
 
     <div class="refresh-row">
@@ -634,37 +679,47 @@
       <button id="refreshAppBtn" class="refresh-btn full">↻ Refresh App (Pull Latest Update)</button>
     </div>
 
-    <div class="field">
-      <label>Default Profile on This Phone</label>
-      <select id="setDefaultProfile">
-        <option value="Srinivas">Srinivas</option>
-        <option value="Gagana">Gagana</option>
-      </select>
-    </div>
-    <div class="field">
-      <label>Appearance Theme (Applies Instantly)</label>
-      <div id="themeGrid" class="theme-grid"></div>
-    </div>
-    <div class="field">
-      <label>Google Apps Script Web App URL</label>
-      <input id="setApiUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
-    </div>
-    <div class="field">
-      <label>Household Sync PIN</label>
-      <input id="setPin" type="password" inputmode="numeric" placeholder="e.g., 2511" />
+    <div class="settings-card">
+      <div class="field" style="margin-bottom:0;">
+        <label>Default Profile on This Phone</label>
+        <select id="setDefaultProfile">
+          <option value="Srinivas">Srinivas</option>
+          <option value="Gagana">Gagana</option>
+        </select>
+      </div>
     </div>
 
-    <div class="section-title" style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;">
-      <span>Monthly Budgets (₹ · 0 = Unbudgeted)</span>
-      <button type="button" id="resetBudgetsBtn" class="small-btn" style="padding:3px 8px;font-size:10.5px;">Reset defaults</button>
+    <div class="settings-card">
+      <div class="field" style="margin-bottom:0;">
+        <label style="margin-bottom:8px;">Appearance Theme</label>
+        <div id="themeGrid" class="theme-grid"></div>
+      </div>
     </div>
-    <div id="budgetInputs" class="budget-grid" style="margin-bottom:12px;"></div>
 
-    <div class="btn-row">
-      <button id="testSyncBtn" class="btn-secondary">Test & Sync</button>
-      <button id="saveSettingsBtn" class="btn-primary">Save Settings</button>
+    <div class="settings-card">
+      <div class="field">
+        <label>Google Apps Script Web App URL</label>
+        <input id="setApiUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <div class="field" style="margin-bottom:0;">
+        <label>Household Sync PIN</label>
+        <input id="setPin" type="password" inputmode="numeric" placeholder="e.g., 2511" />
+      </div>
+    </div>
+
+    <div class="settings-card">
+      <div class="section-title" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+        <span>Monthly Budgets (₹ · 0 = Unbudgeted)</span>
+        <button type="button" id="resetBudgetsBtn" class="small-btn" style="padding:5px 10px;font-size:11.5px;">Reset defaults</button>
+      </div>
+      <div id="budgetInputs" class="budget-grid"></div>
     </div>
   </div>
+
+  <footer class="settings-footer">
+    <button id="testSyncBtn" class="btn-secondary">Test &amp; Sync</button>
+    <button id="saveSettingsBtn" class="btn-primary">Save Settings</button>
+  </footer>
 </div>
 
 <!-- EDIT ENTRY MODAL -->
@@ -748,13 +803,8 @@ const fmtMonthLabel = (ym) => {
   return new Date(y, m - 1, 1).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
 };
 const fmtDatePill = (iso) => {
-  const today = localISO();
-  const yest = localISO(new Date(Date.now() - 86400000));
   const [y, m, d] = iso.split('-').map(Number);
-  const short = new Date(y, m - 1, d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-  if (iso === today) return `Today · ${short}`;
-  if (iso === yest) return `Yest · ${short}`;
-  return short;
+  return new Date(y, m - 1, d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 };
 const makeId = () => 'PNM-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
 
@@ -845,8 +895,6 @@ function renderThemePicker() {
 }
 
 function setSyncDot(state, msg) {
-  const dot = document.getElementById('syncDot');
-  dot.className = 'sync-dot ' + (state || '');
   if (msg) document.getElementById('syncStatusText').textContent = msg;
 }
 
@@ -1260,8 +1308,10 @@ document.getElementById('settingsBtn').onclick = () => {
   document.getElementById('setPin').value = cfg.pin;
   renderThemePicker();
   document.getElementById('budgetInputs').innerHTML = CATEGORIES.map(c => `
-    <span>${c.emoji} ${c.id}</span>
-    <input type="number" min="0" step="500" data-bcat="${c.id}" value="${cfg.budgets[c.id] ?? c.defaultBudget}" />
+    <div class="budget-row">
+      <span>${c.emoji} ${c.id}</span>
+      <input type="number" min="0" step="500" data-bcat="${c.id}" value="${cfg.budgets[c.id] ?? c.defaultBudget}" />
+    </div>
   `).join('');
   openModal('settingsModal');
 };
