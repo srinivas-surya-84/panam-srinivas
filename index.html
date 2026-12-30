@@ -971,7 +971,8 @@ function loadCfg() {
     catAliases: { ...DEFAULT_CAT_ALIASES },
     subAliases: JSON.parse(JSON.stringify(DEFAULT_SUB_ALIASES)),
     configUpdatedAt: '',
-    configDirty: false
+    configDirty: false,
+    renameQueue: []
   };
   try {
     const saved = JSON.parse(localStorage.getItem(LS_CFG) || '{}');
@@ -995,7 +996,8 @@ function loadCfg() {
 
     const catAliases = { ...DEFAULT_CAT_ALIASES, ...(saved.catAliases || {}) };
     const subAliases = { ...JSON.parse(JSON.stringify(DEFAULT_SUB_ALIASES)), ...(saved.subAliases || {}) };
-    return { ...defaults, ...saved, budgets, categories, catAliases, subAliases };
+    const renameQueue = Array.isArray(saved.renameQueue) ? saved.renameQueue : [];
+    return { ...defaults, ...saved, budgets, categories, catAliases, subAliases, renameQueue };
   } catch { return defaults; }
 }
 let cfg = loadCfg();
@@ -1069,8 +1071,8 @@ function saveLocal() {
   localStorage.setItem(LS_CFG, JSON.stringify(cfg));
 }
 
-const APP_VERSION = 'v2.1';
-const SW_CACHE_ID = 'panam-pwa-v2.1';
+const APP_VERSION = 'v2.2';
+const SW_CACHE_ID = 'panam-pwa-v2.2';
 
 const THEMES = [
   { id: 'auto',           group: 'Auto',  label: 'Auto (Follow Phone)', bg: 'linear-gradient(135deg,#f4f6f8 50%,#0b1120 50%)', meta: '#0f766e' },
@@ -1433,17 +1435,51 @@ async function callApi(payload, timeoutMs = 15000) {
   }
 }
 
+async function flushRenameQueue() {
+  if (!cfg.apiUrl || !cfg.pin || !Array.isArray(cfg.renameQueue) || cfg.renameQueue.length === 0) return;
+  while (cfg.renameQueue.length > 0) {
+    const item = cfg.renameQueue[0];
+    try {
+      const payload = item.action === 'rename_category'
+        ? { action: 'rename_category', oldName: item.oldName, newName: item.newName }
+        : { action: 'rename_subcategory', category: item.category, oldSub: item.oldSub, newSub: item.newSub };
+      await callApi(payload);
+      cfg.renameQueue.shift();
+      saveLocal();
+    } catch (err) {
+      // Leave remaining renames queued in exact chronological order for next online sync
+      if (String(err.message || '').toLowerCase().includes('unknown action')) {
+        configSyncSupported = false;
+      }
+      break;
+    }
+  }
+}
+
+function updateConfigSyncNote() {
+  const noteEl = document.getElementById('configSyncNote');
+  if (!noteEl) return;
+  const qLen = Array.isArray(cfg.renameQueue) ? cfg.renameQueue.length : 0;
+  if (qLen > 0) {
+    noteEl.textContent = `${qLen} ${qLen === 1 ? 'rename' : 'renames'} queued — Sheet rows will update automatically on next sync.`;
+  } else if (configSyncSupported === false) {
+    noteEl.textContent = 'Local only for now — paste updated Code.gs in Apps Script & redeploy a New version to sync categories across both phones.';
+  } else if (configSyncSupported === true) {
+    noteEl.textContent = 'Two-phone sync active: categories, sub-categories & budgets sync via Google Sheets.';
+  }
+}
+
 async function syncConfigWithSheet() {
   if (!cfg.apiUrl || !cfg.pin) return;
-  const noteEl = document.getElementById('configSyncNote');
   try {
+    await flushRenameQueue();
     if (cfg.configDirty) {
       const saved = await callApi({ action: 'save_config', config: exportSyncConfig() });
       if (saved && saved.config && saved.config.updatedAt) cfg.configUpdatedAt = saved.config.updatedAt;
       cfg.configDirty = false;
       saveLocal();
       configSyncSupported = true;
-      if (noteEl) noteEl.textContent = 'Two-phone sync active: categories, sub-categories & budgets sync via Google Sheets.';
+      updateConfigSyncNote();
       return;
     }
     const res = await callApi({ action: 'get_config' });
@@ -1461,12 +1497,12 @@ async function syncConfigWithSheet() {
       renderAmount();
       renderSettingsLists();
     }
-    if (noteEl) noteEl.textContent = 'Two-phone sync active: categories, sub-categories & budgets sync via Google Sheets.';
+    updateConfigSyncNote();
   } catch (err) {
     if (String(err.message || '').toLowerCase().includes('unknown action')) {
       configSyncSupported = false;
-      if (noteEl) noteEl.textContent = 'Local only for now — paste updated Code.gs in Apps Script & redeploy a New version to sync categories across both phones.';
     }
+    updateConfigSyncNote();
   }
 }
 
@@ -1476,15 +1512,20 @@ async function flushQueueAndPull(showFeedback = false) {
     return;
   }
   const t0 = performance.now();
-  setSyncDot('pending', queue.length > 0 ? `Uploading ${queue.length} queued ${queue.length === 1 ? 'entry' : 'entries'}…` : 'Syncing expenses & categories…');
+  const rLen = Array.isArray(cfg.renameQueue) ? cfg.renameQueue.length : 0;
+  const totalQueued = queue.length + rLen;
+  setSyncDot('pending', totalQueued > 0 ? `Uploading ${totalQueued} queued ${totalQueued === 1 ? 'update' : 'updates'}…` : 'Syncing expenses & categories…');
   try {
-    // 1. Push any queued expense entries first so list reflects them
+    // 1. Push any queued expense entries & queued renames first so list reflects them
     if (queue.length > 0) {
       const batch = queue.slice();
       await callApi({ action: 'batch_upsert', entries: batch });
       const sentKeys = new Set(batch.map(x => `${x.Entry_ID}|${x.Timestamp}`));
       queue = queue.filter(x => !sentKeys.has(`${x.Entry_ID}|${x.Timestamp}`));
       saveLocal();
+    }
+    if (Array.isArray(cfg.renameQueue) && cfg.renameQueue.length > 0) {
+      await flushRenameQueue();
     }
     // 2. Pull expenses list & sync config IN PARALLEL (cuts latency ~2x)
     const [, res] = await Promise.all([
@@ -1694,6 +1735,7 @@ document.getElementById('settingsBtn').onclick = () => {
   if (vb) vb.textContent = APP_VERSION;
   renderThemePicker();
   renderSettingsLists();
+  updateConfigSyncNote();
   openModal('settingsModal');
 };
 
@@ -1946,20 +1988,20 @@ document.getElementById('saveCatBtn').onclick = async () => {
     cfg.budgets[name] = budget;
     toast(renamed ? `Renamed to "${name}"` : `Updated "${name}"`);
 
-    // Best-effort historical row rename on Google Sheet (works once Code.gs v2 is deployed)
-    if (cfg.apiUrl && cfg.pin) {
-      try {
-        if (renamed) await callApi({ action: 'rename_category', oldName: origId, newName: name });
-        for (const sr of subRenames) {
-          await callApi({ action: 'rename_subcategory', category: name, oldSub: sr.oldSub, newSub: sr.newSub });
-        }
-      } catch {}
+    // Always queue historical row renames so offline renames replay cleanly on next sync
+    cfg.renameQueue = Array.isArray(cfg.renameQueue) ? cfg.renameQueue : [];
+    if (renamed) {
+      cfg.renameQueue.push({ action: 'rename_category', oldName: origId, newName: name, ts: new Date().toISOString() });
     }
+    subRenames.forEach(sr => {
+      cfg.renameQueue.push({ action: 'rename_subcategory', category: name, oldSub: sr.oldSub, newSub: sr.newSub, ts: new Date().toISOString() });
+    });
   }
 
   cfg.configUpdatedAt = new Date().toISOString();
   cfg.configDirty = true;
   saveLocal();
+  updateConfigSyncNote();
   closeModal('catModal');
   renderCategories(); renderAmount(); renderPulse(); renderHistory(); renderSettingsLists();
   if (cfg.apiUrl && cfg.pin) await syncConfigWithSheet();
