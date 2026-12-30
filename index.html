@@ -931,21 +931,25 @@
   </div>
 
   <footer class="settings-footer">
-    <span class="app-version" id="appVersionBadge">v3.0</span>
+    <span class="app-version" id="appVersionBadge">v3.1</span>
     <button id="saveSettingsBtn" class="btn-primary">Save Settings</button>
   </footer>
 </div>
 
-<!-- FULL-SCREEN PENDING EMAIL REVIEW PAGE (SRINIVAS ONLY) -->
-<div id="pendingModal" class="settings-page" role="dialog" aria-label="Pending Email Spends">
+<!-- FULL-SCREEN EMAIL REVIEW PAGE (SRINIVAS ONLY) -->
+<div id="pendingModal" class="settings-page" role="dialog" aria-label="Email Spend Review">
   <header class="settings-header">
-    <h3>Pending Review</h3>
+    <h3>Email Review</h3>
     <div style="display:flex;gap:8px;align-items:center;">
       <button type="button" id="pendingScanBtn" class="small-btn" style="padding:6px 11px;font-size:12px;">Scan</button>
-      <button class="icon-btn settings-btn" onclick="closeModal('pendingModal')" aria-label="Close Pending Review">✕</button>
+      <button class="icon-btn settings-btn" onclick="closeModal('pendingModal')" aria-label="Close Email Review">✕</button>
     </div>
   </header>
   <div class="settings-body">
+    <div class="seg" id="pendingTabSeg" style="width:100%;display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:10px;">
+      <button type="button" data-ptab="pending" class="active">Pending (0)</button>
+      <button type="button" data-ptab="ignored">Ignored (0)</button>
+    </div>
     <div id="pendingModalMeta" class="email-status-note" style="margin-bottom:10px;"></div>
     <div id="pendingList"></div>
   </div>
@@ -1158,9 +1162,10 @@ let cfg = loadCfg();
 let entries = (() => { try { return JSON.parse(localStorage.getItem(LS_ENTRIES) || '[]'); } catch { return []; } })();
 let queue   = (() => { try { return JSON.parse(localStorage.getItem(LS_QUEUE) || '[]'); } catch { return []; } })();
 let pendingState = (() => {
-  const def = { items: [], rules: {}, lastScan: null, startDate: '2026-12-21', emailConfigured: false, supported: null };
+  const def = { items: [], ignored: [], rules: {}, lastScan: null, startDate: '2026-12-21', emailConfigured: false, supported: null };
   try { return { ...def, ...(JSON.parse(localStorage.getItem(LS_PENDING) || '{}')) }; } catch { return def; }
 })();
+let pendingTab = 'pending';
 const isSrinivasOwner = () => normProf(cfg.defaultProfile).toLowerCase() === 'srinivas';
 function savePendingLocal() { localStorage.setItem(LS_PENDING, JSON.stringify(pendingState)); }
 
@@ -1231,8 +1236,8 @@ function saveLocal() {
   localStorage.setItem(LS_CFG, JSON.stringify(cfg));
 }
 
-const APP_VERSION = 'v3.0';
-const SW_CACHE_ID = 'panam-pwa-v3.0';
+const APP_VERSION = 'v3.1';
+const SW_CACHE_ID = 'panam-pwa-v3.1';
 
 const THEMES = [
   { id: 'auto',           group: 'Auto',  label: 'Auto (Follow Phone)', bg: 'linear-gradient(135deg,#f4f6f8 50%,#0b1120 50%)', meta: '#0f766e' },
@@ -2217,6 +2222,7 @@ document.getElementById('saveSettingsBtn').onclick = () => {
 function applyPendingPayload(res) {
   if (!res) return;
   pendingState.items = Array.isArray(res.pending) ? res.pending : [];
+  if (Array.isArray(res.ignored)) pendingState.ignored = res.ignored;
   pendingState.rules = res.rules && typeof res.rules === 'object' ? res.rules : {};
   pendingState.lastScan = res.lastScan || pendingState.lastScan || null;
   if (res.startDate) pendingState.startDate = res.startDate;
@@ -2281,17 +2287,18 @@ function renderEmailSettingsCard() {
   const warnEl = document.getElementById('emailKeyWarn');
   const revBtn = document.getElementById('openPendingFromSettingsBtn');
   const count = Array.isArray(pendingState.items) ? pendingState.items.length : 0;
+  const ignCount = Array.isArray(pendingState.ignored) ? pendingState.ignored.length : 0;
   if (revBtn) {
-    revBtn.style.display = count > 0 ? '' : 'none';
-    revBtn.textContent = `Review (${count})`;
+    revBtn.style.display = '';
+    revBtn.textContent = count > 0 ? `Review (${count})` : (ignCount > 0 ? `Ignored (${ignCount})` : 'Open Review');
   }
   if (pendingState.supported === false) {
-    statusLine.textContent = 'Deploy Code.gs v3.0 in Apps Script to enable Axis email auto-import.';
+    statusLine.textContent = 'Deploy Code.gs v3.1 in Apps Script to enable Axis email auto-import.';
     warnEl.style.display = 'none';
   } else {
     const ls = pendingState.lastScan;
     const scanStr = ls ? `${fmtScanTime(ls.runAt)} · +${ls.added || 0} queued${ls.errors ? ` · ${ls.errors} err` : ''}` : 'Not scanned yet';
-    statusLine.innerHTML = `Axis alerts since <strong>${esc(pendingState.startDate || '2026-12-21')}</strong><br>Last scan: ${esc(scanStr)} · ${count} pending`;
+    statusLine.innerHTML = `Axis alerts since <strong>${esc(pendingState.startDate || '2026-12-21')}</strong><br>Last scan: ${esc(scanStr)} · ${count} pending · ${ignCount} ignored`;
     if (pendingState.supported === true && !pendingState.emailConfigured) {
       warnEl.style.display = '';
       warnEl.textContent = 'GEMINI_API_KEY is not set in Apps Script Properties yet. Emails will still queue with low confidence until you add it.';
@@ -2365,14 +2372,27 @@ async function triggerManualEmailScan(btnEl) {
 function renderPendingList() {
   const metaEl = document.getElementById('pendingModalMeta');
   const listEl = document.getElementById('pendingList');
-  const items = Array.isArray(pendingState.items) ? pendingState.items : [];
+  const pendingItems = Array.isArray(pendingState.items) ? pendingState.items : [];
+  const ignoredItems = Array.isArray(pendingState.ignored) ? pendingState.ignored : [];
+  document.querySelectorAll('#pendingTabSeg button').forEach(b => {
+    const isP = b.dataset.ptab === 'pending';
+    b.classList.toggle('active', b.dataset.ptab === pendingTab);
+    b.textContent = isP ? `Pending (${pendingItems.length})` : `Ignored (${ignoredItems.length})`;
+  });
+
+  const isIgnoredView = pendingTab === 'ignored';
+  const items = isIgnoredView ? ignoredItems : pendingItems;
   const ls = pendingState.lastScan;
-  metaEl.textContent = ls
-    ? `Last scan: ${fmtScanTime(ls.runAt)} · Axis alerts since ${pendingState.startDate || '2026-12-21'}`
-    : `Axis alerts since ${pendingState.startDate || '2026-12-21'} · Nothing hits Pulse until you approve.`;
+  metaEl.textContent = isIgnoredView
+    ? 'Previously ignored email spends — restore back to Pending or approve straight into Expenses.'
+    : (ls
+      ? `Last scan: ${fmtScanTime(ls.runAt)} · Axis alerts since ${pendingState.startDate || '2026-12-21'}`
+      : `Axis alerts since ${pendingState.startDate || '2026-12-21'} · Nothing hits Pulse until you approve.`);
 
   if (!items.length) {
-    listEl.innerHTML = `<div class="empty-state">All caught up! No pending email spends.<br>Tap <strong>Scan</strong> above to check Gmail now.</div>`;
+    listEl.innerHTML = isIgnoredView
+      ? `<div class="empty-state">No ignored email spends yet.</div>`
+      : `<div class="empty-state">All caught up! No pending email spends.<br>Tap <strong>Scan</strong> above to check Gmail now.</div>`;
     return;
   }
 
@@ -2401,7 +2421,8 @@ function renderPendingList() {
         </div>
         <div class="pending-merchant">${esc(item.Merchant_Raw || 'Unknown Merchant')}</div>
         <div class="pending-chips">
-          <span class="p-chip ${esc(conf)}">${esc(confLabel)}</span>
+          ${isIgnoredView ? '<span class="p-chip">Ignored</span>' : `<span class="p-chip ${esc(conf)}">${esc(confLabel)}</span>`}
+          ${isIgnoredView && item.Resolved_At ? `<span class="p-chip">on ${esc(fmtScanTime(item.Resolved_At))}</span>` : ''}
           ${item.Reason && item.Reason !== 'Learned rule' ? `<span class="p-chip">${esc(item.Reason)}</span>` : ''}
           ${item.Amount_Raw && item.Amount_Raw !== item.Amount ? `<span class="p-chip">Raw ₹${esc(item.Amount_Raw)}</span>` : ''}
           ${item.Dup_Hint ? `<span class="p-chip dup">${esc(item.Dup_Hint)}</span>` : ''}
@@ -2416,7 +2437,9 @@ function renderPendingList() {
           <span>Remember for <strong>${esc((item.Merchant_Raw || '').slice(0, 28))}</strong></span>
         </label>
         <div class="pending-actions">
-          <button type="button" class="p-btn-ignore" data-act="ignore">Ignore</button>
+          ${isIgnoredView
+            ? `<button type="button" class="p-btn-ignore" style="color:var(--accent-text);" data-act="restore">Restore</button>`
+            : `<button type="button" class="p-btn-ignore" data-act="ignore">Ignore</button>`}
           <button type="button" class="p-btn-approve" data-act="approve">Approve ${esc(fmtINR(item.Amount))}</button>
         </div>
       </div>
@@ -2432,7 +2455,7 @@ function renderPendingList() {
     const subSel = card.querySelector('.p-sub');
     const noteInp = card.querySelector('.p-note');
     const ruleChk = card.querySelector('.p-rule');
-    const btnIgn = card.querySelector('[data-act="ignore"]');
+    const btnLeft = card.querySelector('[data-act="ignore"], [data-act="restore"]');
     const btnApp = card.querySelector('[data-act="approve"]');
 
     const autoCheckRule = () => {
@@ -2446,10 +2469,11 @@ function renderPendingList() {
     subSel.onchange = autoCheckRule;
 
     const resolve = async (decision) => {
-      btnIgn.disabled = true;
+      if (btnLeft) btnLeft.disabled = true;
       btnApp.disabled = true;
       try {
-        const item = pendingState.items.find(x => x.Pending_ID === pid);
+        const pool = isIgnoredView ? ignoredItems : pendingItems;
+        const item = pool.find(x => x.Pending_ID === pid);
         const payload = { action: 'resolve_pending', pendingId: pid, decision };
         if (decision === 'approve' && item) {
           payload.entry = {
@@ -2473,25 +2497,35 @@ function renderPendingList() {
         applyPendingPayload(res);
         toast(decision === 'approve'
           ? (ruleChk.checked ? 'Approved & rule saved' : 'Approved into Expenses')
-          : 'Ignored email spend');
+          : (decision === 'restore' ? 'Moved back to Pending' : 'Ignored email spend'));
       } catch (err) {
-        btnIgn.disabled = false;
+        if (btnLeft) btnLeft.disabled = false;
         btnApp.disabled = false;
         toast('Failed: ' + err.message);
       }
     };
-    btnIgn.onclick = () => resolve('ignore');
+    if (btnLeft) btnLeft.onclick = () => resolve(btnLeft.dataset.act);
     btnApp.onclick = () => resolve('approve');
   });
 }
 
-function openPendingModal() {
+function openPendingModal(initialTab) {
   if (!isSrinivasOwner()) return;
+  if (initialTab === 'ignored' || initialTab === 'pending') {
+    pendingTab = initialTab;
+  } else {
+    const pLen = Array.isArray(pendingState.items) ? pendingState.items.length : 0;
+    const iLen = Array.isArray(pendingState.ignored) ? pendingState.ignored.length : 0;
+    pendingTab = pLen > 0 ? 'pending' : (iLen > 0 ? 'ignored' : 'pending');
+  }
   renderPendingList();
   openModal('pendingModal');
 }
 
-document.getElementById('pendingBanner').onclick = openPendingModal;
+document.querySelectorAll('#pendingTabSeg button').forEach(b => {
+  b.onclick = () => { pendingTab = b.dataset.ptab; renderPendingList(); };
+});
+document.getElementById('pendingBanner').onclick = () => openPendingModal('pending');
 document.getElementById('openPendingFromSettingsBtn').onclick = () => {
   closeModal('settingsModal');
   openPendingModal();

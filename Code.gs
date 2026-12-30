@@ -525,16 +525,14 @@ function listPendingAll_() {
 }
 
 function listPendingPayload_() {
-  const pending = listPendingAll_()
-    .filter(x => x.Status === 'Pending')
-    .sort((a, b) => (b.Txn_Date || '').localeCompare(a.Txn_Date || '') || (b.Txn_Time || '').localeCompare(a.Txn_Time || ''))
-    .map(x => {
-      const copy = Object.assign({}, x);
-      delete copy._row;
-      return copy;
-    });
+  const all = listPendingAll_();
+  const sortDesc = (a, b) => (b.Txn_Date || '').localeCompare(a.Txn_Date || '') || (b.Txn_Time || '').localeCompare(a.Txn_Time || '');
+  const stripRow = (x) => { const copy = Object.assign({}, x); delete copy._row; return copy; };
+  const pending = all.filter(x => x.Status === 'Pending').sort(sortDesc).map(stripRow);
+  const ignored = all.filter(x => x.Status === 'Ignored').sort(sortDesc).slice(0, 100).map(stripRow);
   return {
     pending: pending,
+    ignored: ignored,
     rules: getMerchantRules_(),
     lastScan: getLastScanState_(),
     startDate: getEmailStartDate_(),
@@ -557,13 +555,19 @@ function appendPendingRow_(rec) {
 function resolvePending_(payload) {
   const pid = String(payload.pendingId || '').trim();
   const decision = String(payload.decision || '').trim().toLowerCase();
-  if (!pid || (decision !== 'approve' && decision !== 'ignore')) {
+  if (!pid || (decision !== 'approve' && decision !== 'ignore' && decision !== 'restore')) {
     throw new Error('Invalid pendingId or decision');
   }
   const all = listPendingAll_();
   const target = all.find(x => x.Pending_ID === pid);
   if (!target) throw new Error('Pending item not found');
-  if (target.Status !== 'Pending') {
+  if (target.Status === 'Approved') {
+    return Object.assign({ alreadyResolved: true, status: target.Status }, listPendingPayload_());
+  }
+  if (target.Status === 'Pending' && decision === 'restore') {
+    return Object.assign({ ok: true }, listPendingPayload_());
+  }
+  if (target.Status === 'Ignored' && decision === 'ignore') {
     return Object.assign({ alreadyResolved: true, status: target.Status }, listPendingPayload_());
   }
 
@@ -571,6 +575,12 @@ function resolvePending_(payload) {
   const { map } = getHeaderMap_(sh);
   const nowIso = new Date().toISOString();
   let createdEntry = null;
+
+  if (decision === 'restore') {
+    if (map.Status !== undefined) sh.getRange(target._row, map.Status + 1).setValue('Pending');
+    if (map.Resolved_At !== undefined) sh.getRange(target._row, map.Resolved_At + 1).setValue('');
+    return Object.assign({ ok: true }, listPendingPayload_());
+  }
 
   if (decision === 'approve') {
     const ed = payload.entry || {};
@@ -1108,7 +1118,7 @@ function removeEmailTrigger() {
 
 // ===== HTTP ENDPOINTS =====
 function doGet() {
-  return jsonOut_({ ok: true, service: 'panam-api', version: '3.0' });
+  return jsonOut_({ ok: true, service: 'panam-api', version: '3.1' });
 }
 
 function doPost(e) {
