@@ -273,50 +273,50 @@ function renameSubcategoryInSheet_(catName, oldSub, newSub) {
 }
 
 function doGet() {
-  return jsonOut({ ok: true, service: 'panam-api', version: '2.0' });
+  return jsonOut_({ ok: true, service: 'panam-api', version: '2.0' });
 }
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
     if (!e || !e.postData || !e.postData.contents) {
-      return jsonOut({ ok: false, error: 'Empty request body' });
+      return jsonOut_({ ok: false, error: 'Empty request body' });
     }
     const payload = JSON.parse(e.postData.contents);
     const expectedPin = getExpectedPin_();
     if (!expectedPin || String(payload.pin || '').trim() !== expectedPin) {
-      return jsonOut({ ok: false, error: 'Invalid PIN' });
+      return jsonOut_({ ok: false, error: 'Invalid PIN' });
     }
 
     const action = String(payload.action || '').trim();
     if (action === 'list') {
-      return jsonOut({ ok: true, entries: listEntries_() });
+      return jsonOut_({ ok: true, entries: listEntries_() });
     }
     if (action === 'get_config') {
-      return jsonOut({ ok: true, config: getConfig_() });
+      return jsonOut_({ ok: true, config: getConfig_() });
     }
 
     // Serialize all write actions
     lock.waitLock(10000);
     if (action === 'upsert') {
-      return jsonOut(Object.assign({ ok: true }, upsertEntries_([payload.entry])));
+      return jsonOut_(Object.assign({ ok: true }, upsertEntries_([payload.entry])));
     }
     if (action === 'batch_upsert') {
-      return jsonOut(Object.assign({ ok: true }, upsertEntries_(payload.entries || [])));
+      return jsonOut_(Object.assign({ ok: true }, upsertEntries_(payload.entries || [])));
     }
     if (action === 'save_config') {
-      return jsonOut({ ok: true, config: saveConfig_(payload.config) });
+      return jsonOut_({ ok: true, config: saveConfig_(payload.config) });
     }
     if (action === 'rename_category') {
-      return jsonOut(Object.assign({ ok: true }, renameCategoryInSheet_(payload.oldName, payload.newName)));
+      return jsonOut_(Object.assign({ ok: true }, renameCategoryInSheet_(payload.oldName, payload.newName)));
     }
     if (action === 'rename_subcategory') {
-      return jsonOut(Object.assign({ ok: true }, renameSubcategoryInSheet_(payload.category, payload.oldSub, payload.newSub)));
+      return jsonOut_(Object.assign({ ok: true }, renameSubcategoryInSheet_(payload.category, payload.oldSub, payload.newSub)));
     }
 
-    return jsonOut({ ok: false, error: 'Unknown action: ' + action });
+    return jsonOut_({ ok: false, error: 'Unknown action: ' + action });
   } catch (err) {
-    return jsonOut({ ok: false, error: String(err && err.message ? err.message : err) });
+    return jsonOut_({ ok: false, error: String(err && err.message ? err.message : err) });
   } finally {
     try { lock.releaseLock(); } catch (_) {}
   }
