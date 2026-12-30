@@ -671,13 +671,6 @@
   <main class="main">
     <!-- TAB 1: LOG -->
     <section id="view-log" class="view active">
-      <label for="amountInput" class="amount-card">
-        <div class="amount-label" id="amountLabel">Amount · Srinivas</div>
-        <div class="amount-display">
-          <span class="rs">₹</span><input id="amountInput" class="amount-input" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="done" placeholder="0" aria-label="Expense amount in rupees" />
-        </div>
-      </label>
-
       <div class="section-title">Category</div>
       <div id="catGrid" class="cat-grid"></div>
 
@@ -685,8 +678,15 @@
       <div id="subWrap" class="sub-wrap"></div>
 
       <div class="note-row">
-        <input id="noteInput" class="note-input" type="text" placeholder="Optional note (e.g., CTR dosa, Zepto milk)" maxlength="80" enterkeyhint="done" />
+        <input id="noteInput" class="note-input" type="text" placeholder="Optional note (e.g., CTR dosa, Zepto milk)" maxlength="80" enterkeyhint="next" />
       </div>
+
+      <label for="amountInput" class="amount-card">
+        <div class="amount-label" id="amountLabel">Amount · Srinivas</div>
+        <div class="amount-display">
+          <span class="rs">₹</span><input id="amountInput" class="amount-input" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="done" placeholder="0" aria-label="Expense amount in rupees" />
+        </div>
+      </label>
 
       <button id="submitBtn" class="submit-btn" disabled>Log ₹0</button>
     </section>
@@ -822,7 +822,7 @@
   </div>
 
   <footer class="settings-footer">
-    <span class="app-version" id="appVersionBadge">v2.4</span>
+    <span class="app-version" id="appVersionBadge">v2.5</span>
     <button id="saveSettingsBtn" class="btn-primary">Save Settings</button>
   </footer>
 </div>
@@ -1098,8 +1098,8 @@ function saveLocal() {
   localStorage.setItem(LS_CFG, JSON.stringify(cfg));
 }
 
-const APP_VERSION = 'v2.4';
-const SW_CACHE_ID = 'panam-pwa-v2.4';
+const APP_VERSION = 'v2.5';
+const SW_CACHE_ID = 'panam-pwa-v2.5';
 
 const THEMES = [
   { id: 'auto',           group: 'Auto',  label: 'Auto (Follow Phone)', bg: 'linear-gradient(135deg,#f4f6f8 50%,#0b1120 50%)', meta: '#0f766e' },
@@ -1635,10 +1635,14 @@ amountInputEl.addEventListener('keydown', (e) => {
 });
 
 document.getElementById('noteInput').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && Number(amountStr) > 0) {
+  if (e.key === 'Enter') {
     e.preventDefault();
-    e.target.blur();
-    submitExpense();
+    if (Number(amountStr) > 0) {
+      e.target.blur();
+      submitExpense();
+    } else {
+      amountInputEl.focus();
+    }
   }
 });
 
