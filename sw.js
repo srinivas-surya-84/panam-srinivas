@@ -1,4 +1,4 @@
-const CACHE_NAME = 'panam-pwa-v2.2';
+const CACHE_NAME = 'panam-pwa-v2.3';
 const APP_SHELL = [
   './',
   './index.html',
