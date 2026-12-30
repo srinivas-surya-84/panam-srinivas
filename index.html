@@ -931,7 +931,7 @@
   </div>
 
   <footer class="settings-footer">
-    <span class="app-version" id="appVersionBadge">v3.1</span>
+    <span class="app-version" id="appVersionBadge">v3.2</span>
     <button id="saveSettingsBtn" class="btn-primary">Save Settings</button>
   </footer>
 </div>
@@ -1236,8 +1236,8 @@ function saveLocal() {
   localStorage.setItem(LS_CFG, JSON.stringify(cfg));
 }
 
-const APP_VERSION = 'v3.1';
-const SW_CACHE_ID = 'panam-pwa-v3.1';
+const APP_VERSION = 'v3.2';
+const SW_CACHE_ID = 'panam-pwa-v3.2';
 
 const THEMES = [
   { id: 'auto',           group: 'Auto',  label: 'Auto (Follow Phone)', bg: 'linear-gradient(135deg,#f4f6f8 50%,#0b1120 50%)', meta: '#0f766e' },
@@ -1949,7 +1949,7 @@ document.getElementById('syncUpdateBtn').onclick = async () => {
   // Run data/config sync AND GitHub Pages SW version check IN PARALLEL
   const checkUpdate = (async () => {
     try {
-      const swRes = await fetch('./sw.js', { cache: 'no-store' });
+      const swRes = await fetch(`./sw.js?t=${Date.now()}`, { cache: 'no-store' });
       if (swRes.ok) {
         const swText = await swRes.text();
         const match = swText.match(/CACHE_NAME\s*=\s*['"]([^'"]+)['"]/);

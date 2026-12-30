@@ -1,4 +1,4 @@
-const CACHE_NAME = 'panam-pwa-v3.1';
+const CACHE_NAME = 'panam-pwa-v3.2';
 const APP_SHELL = [
   './',
   './index.html',
@@ -26,8 +26,8 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
-  // Never cache Google Apps Script API calls
-  if (url.hostname.includes('script.google.com') || url.hostname.includes('script.googleusercontent.com')) {
+  // Never cache Google Apps Script API calls or the service worker script itself
+  if (url.hostname.includes('script.google.com') || url.hostname.includes('script.googleusercontent.com') || url.pathname.endsWith('/sw.js')) {
     return;
   }
   if (event.request.method !== 'GET') return;
