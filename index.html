@@ -815,7 +815,7 @@
     <section id="view-history" class="view">
       <button type="button" id="pendingBanner" class="pending-banner" style="display:none;"></button>
       <div class="history-bar">
-        <input id="searchInput" type="search" placeholder="Search note, category..." />
+        <input id="searchInput" type="search" placeholder="Search note, category, amount..." />
       </div>
       <div class="controls-row" style="margin-bottom:8px;">
         <div class="seg" id="histProfileSeg" style="width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;">
@@ -931,7 +931,7 @@
   </div>
 
   <footer class="settings-footer">
-    <span class="app-version" id="appVersionBadge">v3.2</span>
+    <span class="app-version" id="appVersionBadge">v3.21</span>
     <button id="saveSettingsBtn" class="btn-primary">Save Settings</button>
   </footer>
 </div>
@@ -949,6 +949,9 @@
     <div class="seg" id="pendingTabSeg" style="width:100%;display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:10px;">
       <button type="button" data-ptab="pending" class="active">Pending (0)</button>
       <button type="button" data-ptab="ignored">Ignored (0)</button>
+    </div>
+    <div class="history-bar" style="margin-bottom:8px;">
+      <input id="pendingSearchInput" type="search" placeholder="Search merchant, note, amount..." />
     </div>
     <div id="pendingModalMeta" class="email-status-note" style="margin-bottom:10px;"></div>
     <div id="pendingList"></div>
@@ -1090,6 +1093,22 @@ const LS_CFG     = 'panam_cfg_v1';
 const LS_PENDING = 'panam_pending_v1';
 
 const esc = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+function matchesTxnQuery(rawQuery, textParts, amounts) {
+  const q = String(rawQuery || '').trim().toLowerCase();
+  if (!q) return true;
+  const hay = textParts.filter(Boolean).join(' ').toLowerCase();
+  if (hay.includes(q)) return true;
+  // Normalize currency symbols/commas so "₹1,250", "1,250", "rs 280", "280" all match
+  const qNum = q.replace(/^(?:rs\.?|inr|₹)\s*/i, '').replace(/,/g, '').trim();
+  if (!qNum) return false;
+  return amounts.some(a => {
+    const n = Number(a);
+    if (!isFinite(n) || n <= 0) return false;
+    const rawStr = String(n);
+    const fmtStr = Math.round(n).toLocaleString('en-IN');
+    return rawStr.includes(qNum) || fmtStr.toLowerCase().includes(q) || String(Math.round(n)).includes(qNum);
+  });
+}
 
 // ===== HELPERS =====
 const fmtINR = (n) => '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN');
@@ -1236,8 +1255,8 @@ function saveLocal() {
   localStorage.setItem(LS_CFG, JSON.stringify(cfg));
 }
 
-const APP_VERSION = 'v3.2';
-const SW_CACHE_ID = 'panam-pwa-v3.2';
+const APP_VERSION = 'v3.21';
+const SW_CACHE_ID = 'panam-pwa-v3.21';
 
 const THEMES = [
   { id: 'auto',           group: 'Auto',  label: 'Auto (Follow Phone)', bg: 'linear-gradient(135deg,#f4f6f8 50%,#0b1120 50%)', meta: '#0f766e' },
@@ -1522,7 +1541,7 @@ function renderHistory() {
       const sId = canonSub(cId, e.Subcategory);
       if (histCat !== 'All' && cId !== histCat) return false;
       if (histCat !== 'All' && histSub !== 'All' && sId !== histSub) return false;
-      return !q || `${cId} ${sId} ${e.Note} ${e.Profile} ${e.Date}`.toLowerCase().includes(q);
+      return matchesTxnQuery(q, [cId, sId, e.Note, e.Profile, e.Date, fmtDatePill(e.Date)], [e.Amount]);
     })
     .sort((a, b) => (b.Date || '').localeCompare(a.Date || '') || (b.Timestamp || '').localeCompare(a.Timestamp || ''));
 
@@ -2381,18 +2400,29 @@ function renderPendingList() {
   });
 
   const isIgnoredView = pendingTab === 'ignored';
-  const items = isIgnoredView ? ignoredItems : pendingItems;
+  const fullPool = isIgnoredView ? ignoredItems : pendingItems;
+  const q = (document.getElementById('pendingSearchInput')?.value || '').trim();
+  const items = fullPool.filter(item =>
+    matchesTxnQuery(
+      q,
+      [item.Merchant_Raw, item.Note, item.Category, item.Subcategory, item.Txn_Date, fmtDatePill(item.Txn_Date), item.Txn_Type, item.UTR, item.Reason],
+      [item.Amount, item.Amount_Raw]
+    )
+  );
   const ls = pendingState.lastScan;
-  metaEl.textContent = isIgnoredView
+  const baseMeta = isIgnoredView
     ? 'Previously ignored email spends — restore back to Pending or approve straight into Expenses.'
     : (ls
       ? `Last scan: ${fmtScanTime(ls.runAt)} · Axis alerts since ${pendingState.startDate || '2026-12-21'}`
       : `Axis alerts since ${pendingState.startDate || '2026-12-21'} · Nothing hits Pulse until you approve.`);
+  metaEl.textContent = q ? `Showing ${items.length} of ${fullPool.length} · ${baseMeta}` : baseMeta;
 
   if (!items.length) {
-    listEl.innerHTML = isIgnoredView
-      ? `<div class="empty-state">No ignored email spends yet.</div>`
-      : `<div class="empty-state">All caught up! No pending email spends.<br>Tap <strong>Scan</strong> above to check Gmail now.</div>`;
+    listEl.innerHTML = q
+      ? `<div class="empty-state">No matching ${isIgnoredView ? 'ignored' : 'pending'} email spends for "${esc(q)}".</div>`
+      : (isIgnoredView
+        ? `<div class="empty-state">No ignored email spends yet.</div>`
+        : `<div class="empty-state">All caught up! No pending email spends.<br>Tap <strong>Scan</strong> above to check Gmail now.</div>`);
     return;
   }
 
@@ -2525,6 +2555,7 @@ function openPendingModal(initialTab) {
 document.querySelectorAll('#pendingTabSeg button').forEach(b => {
   b.onclick = () => { pendingTab = b.dataset.ptab; renderPendingList(); };
 });
+document.getElementById('pendingSearchInput').oninput = renderPendingList;
 document.getElementById('pendingBanner').onclick = () => openPendingModal('pending');
 document.getElementById('openPendingFromSettingsBtn').onclick = () => {
   closeModal('settingsModal');
