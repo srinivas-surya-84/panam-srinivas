@@ -519,10 +519,16 @@
       box-shadow: var(--shadow);
     }
     .settings-footer {
-      display: flex; gap: 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
       padding: 12px 16px calc(12px + min(var(--safe-bot), 16px));
       background: var(--surface); border-top: 1px solid var(--border);
       flex-shrink: 0;
+    }
+    .app-version {
+      font-size: 12px; font-weight: 700; color: var(--muted);
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 6px 10px; border-radius: 999px; white-space: nowrap;
+      font-variant-numeric: tabular-nums;
     }
     .budget-grid { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
     .budget-row {
@@ -563,37 +569,37 @@
     }
     .emoji-pick:active { background: var(--accent-soft); border-color: var(--accent); }
     .cfg-sync-note { font-size: 11.5px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
-    .status-banner {
-      font-size: 13px; padding: 11px 13px; border-radius: 12px;
-      background: var(--surface); border: 1px solid var(--border);
-      color: var(--muted); margin-bottom: 12px; line-height: 1.45;
+    .sync-hero-wrap { margin-bottom: 14px; }
+    .sync-hero-btn {
+      width: 100%; display: flex; align-items: center; justify-content: center; gap: 9px;
+      padding: 13px 16px; border-radius: 14px;
+      border: 1.5px solid var(--accent); background: var(--accent-soft); color: var(--accent-text);
+      font-size: 14.5px; font-weight: 800; cursor: pointer;
+      transition: background 0.18s, color 0.18s, border-color 0.18s, transform 0.1s;
     }
-    .theme-grid {
-      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 4px;
+    .sync-hero-btn:active { transform: scale(0.985); }
+    .sync-hero-btn:disabled { cursor: wait; opacity: 0.92; }
+    .sync-hero-btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+    @keyframes panamSpin { to { transform: rotate(360deg); } }
+    .sync-hero-btn.loading svg { animation: panamSpin 0.85s linear infinite; }
+    .sync-hero-btn.ok {
+      background: rgba(5, 150, 105, 0.14); border-color: var(--ok); color: var(--ok);
     }
-    .theme-chip {
-      border: 1.5px solid var(--border); background: var(--bg); color: var(--text);
-      border-radius: 13px; padding: 12px 12px; font-size: 13.5px; font-weight: 700;
-      display: flex; align-items: center; gap: 10px; cursor: pointer; text-align: left;
-      transition: border-color 0.12s, box-shadow 0.12s;
+    .sync-hero-btn.err {
+      background: rgba(220, 38, 38, 0.12); border-color: var(--danger); color: var(--danger);
     }
-    .theme-chip.active {
-      border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft);
+    .sync-status-line {
+      font-size: 12px; color: var(--muted); text-align: center;
+      margin-top: 7px; line-height: 1.35; min-height: 16px;
     }
-    .theme-swatch {
-      width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
-      border: 1px solid rgba(128,128,128,0.3);
+    .theme-select-row {
+      display: flex; align-items: center; gap: 10px; margin-top: 4px;
     }
-    .refresh-row {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px;
+    .theme-swatch-lg {
+      width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+      border: 2px solid var(--border); box-shadow: inset 0 0 0 1px rgba(128,128,128,0.18);
     }
-    .refresh-btn {
-      width: 100%; padding: 11px 12px; border-radius: 12px;
-      border: 1px solid var(--border); background: var(--surface); color: var(--text);
-      font-size: 13px; font-weight: 700; cursor: pointer; box-shadow: var(--shadow);
-    }
-    .refresh-btn.full { grid-column: 1 / -1; }
-    .refresh-btn:active { transform: scale(0.98); }
+    .theme-select-row select { flex: 1; }
     .toast {
       position: fixed; left: 50%; bottom: calc(74px + var(--safe-bot));
       transform: translateX(-50%) translateY(20px);
@@ -728,40 +734,15 @@
   </header>
 
   <div class="settings-body">
-    <div class="status-banner" id="syncStatusText">Local mode (no Google Sheet URL configured yet).</div>
-
-    <div class="refresh-row">
-      <button id="syncNowBtn" class="refresh-btn">↻ Sync Now</button>
-      <button id="csvBtn" class="refresh-btn">↓ Export CSV</button>
-      <button id="refreshAppBtn" class="refresh-btn full">↻ Refresh App (Pull Latest Update)</button>
-    </div>
-
-    <div class="settings-card">
-      <div class="field" style="margin-bottom:0;">
-        <label>Default Profile on This Phone</label>
-        <select id="setDefaultProfile">
-          <option value="Srinivas">Srinivas</option>
-          <option value="Gagana">Gagana</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="settings-card">
-      <div class="field" style="margin-bottom:0;">
-        <label style="margin-bottom:8px;">Appearance Theme</label>
-        <div id="themeGrid" class="theme-grid"></div>
-      </div>
-    </div>
-
-    <div class="settings-card">
-      <div class="field">
-        <label>Google Apps Script Web App URL</label>
-        <input id="setApiUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
-      </div>
-      <div class="field" style="margin-bottom:0;">
-        <label>Household Sync PIN</label>
-        <input id="setPin" type="password" inputmode="numeric" placeholder="e.g., 2511" />
-      </div>
+    <div class="sync-hero-wrap">
+      <button type="button" id="syncUpdateBtn" class="sync-hero-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+          <polyline points="21 3 21 9 15 9"></polyline>
+        </svg>
+        <span id="syncUpdateLabel">Sync &amp; Check for Updates</span>
+      </button>
+      <div class="sync-status-line" id="syncStatusText">Local mode — add your Apps Script URL &amp; PIN below.</div>
     </div>
 
     <div class="settings-card">
@@ -780,10 +761,41 @@
       </div>
       <div id="budgetInputs" class="budget-grid"></div>
     </div>
+
+    <div class="settings-card">
+      <div class="field" style="margin-bottom:0;">
+        <label>Default Profile on This Phone</label>
+        <select id="setDefaultProfile">
+          <option value="Srinivas">Srinivas</option>
+          <option value="Gagana">Gagana</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="settings-card">
+      <div class="field" style="margin-bottom:0;">
+        <label for="themeSelect">Appearance Theme</label>
+        <div class="theme-select-row">
+          <span id="themeSwatchPreview" class="theme-swatch-lg" aria-hidden="true"></span>
+          <select id="themeSelect" aria-label="Appearance Theme"></select>
+        </div>
+      </div>
+    </div>
+
+    <div class="settings-card">
+      <div class="field">
+        <label>Google Apps Script Web App URL</label>
+        <input id="setApiUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <div class="field" style="margin-bottom:0;">
+        <label>Household Sync PIN</label>
+        <input id="setPin" type="password" inputmode="numeric" placeholder="e.g., 2511" />
+      </div>
+    </div>
   </div>
 
   <footer class="settings-footer">
-    <button id="testSyncBtn" class="btn-secondary">Test &amp; Sync</button>
+    <span class="app-version" id="appVersionBadge">v2.0</span>
     <button id="saveSettingsBtn" class="btn-primary">Save Settings</button>
   </footer>
 </div>
@@ -1057,16 +1069,19 @@ function saveLocal() {
   localStorage.setItem(LS_CFG, JSON.stringify(cfg));
 }
 
+const APP_VERSION = 'v2.0';
+const SW_CACHE_ID = 'panam-pwa-v2.0';
+
 const THEMES = [
-  { id: 'auto',           label: 'Auto',     bg: 'linear-gradient(135deg,#f4f6f8 50%,#0b1120 50%)', meta: '#0f766e' },
-  { id: 'light',          label: 'Teal',     bg: 'linear-gradient(135deg,#f4f6f8 50%,#0f766e 50%)', meta: '#0f766e' },
-  { id: 'light-sage',     label: 'Sage',     bg: 'linear-gradient(135deg,#f3f5f0 50%,#2f6645 50%)', meta: '#2f6645' },
-  { id: 'light-sand',     label: 'Sand',     bg: 'linear-gradient(135deg,#f8f3ec 50%,#b85c3e 50%)', meta: '#b85c3e' },
-  { id: 'light-lavender', label: 'Lavender', bg: 'linear-gradient(135deg,#f4f2fa 50%,#6347b8 50%)', meta: '#6347b8' },
-  { id: 'dark',           label: 'Night',    bg: 'linear-gradient(135deg,#0b1120 50%,#14b8a6 50%)', meta: '#0b1120' },
-  { id: 'dark-forest',    label: 'Forest',   bg: 'linear-gradient(135deg,#0c1410 50%,#34a874 50%)', meta: '#0c1410' },
-  { id: 'dark-plum',      label: 'Plum',     bg: 'linear-gradient(135deg,#130f1a 50%,#c084fc 50%)', meta: '#130f1a' },
-  { id: 'dark-amber',     label: 'Amber',    bg: 'linear-gradient(135deg,#141210 50%,#e09f3e 50%)', meta: '#141210' }
+  { id: 'auto',           group: 'Auto',  label: 'Auto (Follow Phone)', bg: 'linear-gradient(135deg,#f4f6f8 50%,#0b1120 50%)', meta: '#0f766e' },
+  { id: 'light',          group: 'Light', label: 'Teal',                bg: 'linear-gradient(135deg,#f4f6f8 50%,#0f766e 50%)', meta: '#0f766e' },
+  { id: 'light-sage',     group: 'Light', label: 'Sage',                bg: 'linear-gradient(135deg,#f3f5f0 50%,#2f6645 50%)', meta: '#2f6645' },
+  { id: 'light-sand',     group: 'Light', label: 'Sand',                bg: 'linear-gradient(135deg,#f8f3ec 50%,#b85c3e 50%)', meta: '#b85c3e' },
+  { id: 'light-lavender', group: 'Light', label: 'Lavender',            bg: 'linear-gradient(135deg,#f4f2fa 50%,#6347b8 50%)', meta: '#6347b8' },
+  { id: 'dark',           group: 'Dark',  label: 'Night',               bg: 'linear-gradient(135deg,#0b1120 50%,#14b8a6 50%)', meta: '#0b1120' },
+  { id: 'dark-forest',    group: 'Dark',  label: 'Forest',              bg: 'linear-gradient(135deg,#0c1410 50%,#34a874 50%)', meta: '#0c1410' },
+  { id: 'dark-plum',      group: 'Dark',  label: 'Plum',                bg: 'linear-gradient(135deg,#130f1a 50%,#c084fc 50%)', meta: '#130f1a' },
+  { id: 'dark-amber',     group: 'Dark',  label: 'Amber',               bg: 'linear-gradient(135deg,#141210 50%,#e09f3e 50%)', meta: '#141210' }
 ];
 
 function applyTheme() {
@@ -1075,25 +1090,55 @@ function applyTheme() {
   const tObj = THEMES.find(t => t.id === id);
   const metaEl = document.querySelector('meta[name="theme-color"]');
   if (metaEl && tObj) metaEl.setAttribute('content', tObj.meta);
+  const swatch = document.getElementById('themeSwatchPreview');
+  if (swatch && tObj) swatch.style.background = tObj.bg;
 }
 
 function renderThemePicker() {
-  const grid = document.getElementById('themeGrid');
-  if (!grid) return;
-  grid.innerHTML = THEMES.map(t => `
-    <button type="button" class="theme-chip ${cfg.theme === t.id ? 'active' : ''}" data-theme-id="${t.id}">
-      <span class="theme-swatch" style="background:${t.bg}"></span>
-      <span>${t.label}</span>
-    </button>
-  `).join('');
-  grid.querySelectorAll('.theme-chip').forEach(btn => {
-    btn.onclick = () => {
-      cfg.theme = btn.dataset.themeId;
-      applyTheme();
-      saveLocal();
-      renderThemePicker();
-    };
-  });
+  const sel = document.getElementById('themeSelect');
+  if (!sel) return;
+  const lightOpts = THEMES.filter(t => t.group === 'Light').map(t => `<option value="${t.id}">${t.label}</option>`).join('');
+  const darkOpts = THEMES.filter(t => t.group === 'Dark').map(t => `<option value="${t.id}">${t.label}</option>`).join('');
+  sel.innerHTML =
+    `<option value="auto">Auto (Follow Phone)</option>` +
+    `<optgroup label="Light Themes">${lightOpts}</optgroup>` +
+    `<optgroup label="Dark Themes">${darkOpts}</optgroup>`;
+  sel.value = THEMES.some(t => t.id === cfg.theme) ? cfg.theme : 'auto';
+  const swatch = document.getElementById('themeSwatchPreview');
+  const cur = THEMES.find(t => t.id === sel.value);
+  if (swatch && cur) swatch.style.background = cur.bg;
+  sel.onchange = () => {
+    cfg.theme = sel.value;
+    applyTheme();
+    saveLocal();
+  };
+}
+
+let syncBtnResetTimer = null;
+function setSyncBtnState(mode, labelText) {
+  const btn = document.getElementById('syncUpdateBtn');
+  const lbl = document.getElementById('syncUpdateLabel');
+  if (!btn || !lbl) return;
+  clearTimeout(syncBtnResetTimer);
+  btn.classList.remove('loading', 'ok', 'err');
+  btn.disabled = false;
+  if (mode === 'loading') {
+    btn.classList.add('loading');
+    btn.disabled = true;
+    lbl.textContent = labelText || 'Syncing & checking updates…';
+  } else if (mode === 'ok') {
+    btn.classList.add('ok');
+    lbl.textContent = labelText || '✓ Synced & up to date';
+    syncBtnResetTimer = setTimeout(() => {
+      btn.classList.remove('ok');
+      lbl.textContent = 'Sync & Check for Updates';
+    }, 2800);
+  } else if (mode === 'err') {
+    btn.classList.add('err');
+    lbl.textContent = labelText || 'Offline — tap to retry';
+  } else {
+    lbl.textContent = labelText || 'Sync & Check for Updates';
+  }
 }
 
 function setSyncDot(state, msg) {
@@ -1587,25 +1632,6 @@ document.getElementById('clearHistFiltersBtn').onclick = () => {
   renderHistory();
 };
 document.getElementById('searchInput').oninput = renderHistory;
-document.getElementById('syncNowBtn').onclick = () => flushQueueAndPull(true);
-document.getElementById('csvBtn').onclick = () => {
-  const header = ['Entry_ID','Timestamp','Date','Month','Profile','Category','Subcategory','Amount','Note','Status'];
-  const rows = entries.filter(e => String(e.Status || '').trim() !== 'Deleted').map(e => {
-    const cid = canonCat(e.Category);
-    return header.map(h => {
-      const val = h === 'Category' ? cid : (h === 'Subcategory' ? canonSub(cid, e[h]) : e[h]);
-      return `"${String(val ?? '').replace(/"/g, '""')}"`;
-    }).join(',');
-  });
-  const blob = new Blob([[header.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `panam-expenses-${localISO()}.csv`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  toast('CSV exported');
-};
 
 // Modals
 function openModal(id) { document.getElementById(id).classList.add('open'); }
@@ -1645,26 +1671,65 @@ document.getElementById('settingsBtn').onclick = () => {
   document.getElementById('setDefaultProfile').value = cfg.defaultProfile;
   document.getElementById('setApiUrl').value = cfg.apiUrl;
   document.getElementById('setPin').value = cfg.pin;
+  const vb = document.getElementById('appVersionBadge');
+  if (vb) vb.textContent = APP_VERSION;
   renderThemePicker();
   renderSettingsLists();
   openModal('settingsModal');
 };
 
-document.getElementById('refreshAppBtn').onclick = async () => {
-  const btn = document.getElementById('refreshAppBtn');
-  btn.disabled = true;
-  btn.textContent = '↻ Refreshing...';
-  try {
-    if ('serviceWorker' in navigator) {
-      const regs = await navigator.serviceWorker.getRegistrations();
-      await Promise.all(regs.map(r => r.update().catch(() => {})));
+document.getElementById('syncUpdateBtn').onclick = async () => {
+  readSettingsForm();
+  setSyncBtnState('loading', 'Syncing & checking updates…');
+  let syncOk = true;
+
+  // 1. Sync data & categories if configured
+  if (cfg.apiUrl && cfg.pin) {
+    try {
+      await flushQueueAndPull(false);
+      const statusTxt = (document.getElementById('syncStatusText').textContent || '').toLowerCase();
+      if (statusTxt.includes('error') || statusTxt.includes('offline')) syncOk = false;
+    } catch {
+      syncOk = false;
     }
-    if ('caches' in window) {
-      const keys = await caches.keys();
-      await Promise.all(keys.map(k => caches.delete(k)));
+  } else {
+    setSyncDot('', 'Local mode — add your Apps Script URL & PIN below to sync.');
+  }
+
+  // 2. Check if a newer SW / app version is live on GitHub Pages
+  let updateFound = false;
+  try {
+    const swRes = await fetch('./sw.js', { cache: 'no-store' });
+    if (swRes.ok) {
+      const swText = await swRes.text();
+      const match = swText.match(/CACHE_NAME\s*=\s*['"]([^'"]+)['"]/);
+      if (match && match[1] && match[1] !== SW_CACHE_ID) {
+        updateFound = true;
+      }
     }
   } catch {}
-  window.location.reload();
+
+  if (updateFound) {
+    setSyncBtnState('loading', 'Update found — reloading…');
+    try {
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map(r => r.update().catch(() => {})));
+      }
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map(k => caches.delete(k)));
+      }
+    } catch {}
+    window.location.reload();
+    return;
+  }
+
+  if (syncOk) {
+    setSyncBtnState('ok', cfg.apiUrl && cfg.pin ? '✓ Synced & up to date' : `✓ Up to date (${APP_VERSION})`);
+  } else {
+    setSyncBtnState('err', 'Sync failed — tap to retry');
+  }
 };
 
 document.getElementById('resetBudgetsBtn').onclick = () => {
@@ -1883,11 +1948,6 @@ document.getElementById('saveSettingsBtn').onclick = () => {
   closeModal('settingsModal');
   toast('Settings saved');
   if (cfg.apiUrl && cfg.pin) flushQueueAndPull(false);
-};
-
-document.getElementById('testSyncBtn').onclick = async () => {
-  readSettingsForm();
-  await flushQueueAndPull(true);
 };
 
 // Edit Entry Modal
