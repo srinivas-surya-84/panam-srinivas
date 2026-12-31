@@ -18,7 +18,7 @@
  *        - GEMINI_API_KEY    (from Google AI Studio — keeps key private, never in Git/PWA)
  *        - EMAIL_START_DATE  (optional, defaults to "2026-12-21")
  *        - EMAIL_SENDERS     (optional, defaults to "alerts@axis.bank.in")
- *        - GEMINI_MODEL      (optional, defaults to "gemini-2.5-flash")
+ *        - GEMINI_MODEL      (optional, defaults to "gemini-3.5-flash-lite")
  *   3. Deploy -> Manage deployments -> Edit (pencil) -> Version: "New version" -> Deploy.
  *   4. In Apps Script editor, run `dryRunEmailScan` once (accept Gmail permissions)
  *      to preview parsed emails without writing anything.
@@ -33,7 +33,8 @@ const FALLBACK_PIN        = 'CHANGE_ME'; // Used only if Script Property PANAM_P
 
 const DEFAULT_EMAIL_START_DATE = '2026-12-21';
 const DEFAULT_EMAIL_SENDERS    = 'alerts@axis.bank.in';
-const DEFAULT_GEMINI_MODEL     = 'gemini-2.5-flash';
+const DEFAULT_GEMINI_MODEL     = 'gemini-3.5-flash-lite';
+const FALLBACK_GEMINI_MODELS   = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
 const DEFAULT_OWNER_PROFILE    = 'Srinivas';
 const MAX_THREADS_PER_RUN      = 25;
 const LABEL_QUEUED             = 'Panam/Queued';
@@ -825,25 +826,32 @@ function callGeminiClassifier_(parsed, categories) {
     'Respond strictly with JSON matching: {"is_expense":boolean,"category":string,"subcategory":string,"note":string,"confidence":"high"|"medium"|"low","reason":string}'
   ].join('\n');
 
-  const model = getGeminiModel_();
-  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' +
-    encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(apiKey);
-
-  const res = UrlFetchApp.fetch(url, {
-    method: 'post',
-    contentType: 'application/json',
-    muteHttpExceptions: true,
-    payload: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0.1,
-        responseMimeType: 'application/json'
-      }
-    })
+  const configuredModel = getGeminiModel_();
+  const candidates = [configuredModel].concat(FALLBACK_GEMINI_MODELS.filter(m => m !== configuredModel));
+  const reqBody = JSON.stringify({
+    contents: [{ parts: [{ text: prompt }] }],
+    generationConfig: {
+      responseMimeType: 'application/json'
+    }
   });
 
-  const code = res.getResponseCode();
-  const rawText = res.getContentText();
+  let code = 0;
+  let rawText = '';
+  for (let i = 0; i < candidates.length; i++) {
+    const model = candidates[i];
+    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' +
+      encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(apiKey);
+    const res = UrlFetchApp.fetch(url, {
+      method: 'post',
+      contentType: 'application/json',
+      muteHttpExceptions: true,
+      payload: reqBody
+    });
+    code = res.getResponseCode();
+    rawText = res.getContentText();
+    // Retry next active model only if the current model ID returned 404 (deprecated/unavailable)
+    if (code !== 404) break;
+  }
   if (code === 429 || code >= 500) {
     return { ok: false, retryable: true, error: 'Gemini HTTP ' + code };
   }
@@ -1085,6 +1093,44 @@ function scanAxisEmails_(mode, dryRun) {
 }
 
 // ===== APPS SCRIPT EDITOR HELPERS (MANUAL RUN / TRIGGER) =====
+function reclassifyFailedPending() {
+  const sh = getPendingSheet_();
+  const { map } = getHeaderMap_(sh);
+  const categories = getActiveCategorySchema_();
+  const merchantRules = getMerchantRules_();
+  const all = listPendingAll_();
+  let updated = 0;
+  let errors = 0;
+  for (let i = 0; i < all.length; i++) {
+    const item = all[i];
+    if (item.Status !== 'Pending') continue;
+    if (String(item.Reason || '').indexOf('AI fallback:') !== 0) continue;
+    const parsed = {
+      date: item.Txn_Date,
+      time: item.Txn_Time,
+      amount: item.Amount,
+      txnType: item.Txn_Type,
+      merchantRaw: item.Merchant_Raw,
+      merchantKey: item.Merchant_Key
+    };
+    const cls = classifySpend_(parsed, categories, merchantRules);
+    if (!cls.ok) {
+      errors++;
+      Logger.log('Failed ' + item.Pending_ID + ': ' + cls.error);
+      if (cls.retryable) break;
+      continue;
+    }
+    if (map.Category !== undefined) sh.getRange(item._row, map.Category + 1).setValue(cls.category);
+    if (map.Subcategory !== undefined) sh.getRange(item._row, map.Subcategory + 1).setValue(cls.subcategory);
+    if (map.Note !== undefined) sh.getRange(item._row, map.Note + 1).setValue(cls.note);
+    if (map.Confidence !== undefined) sh.getRange(item._row, map.Confidence + 1).setValue(cls.confidence);
+    if (map.Reason !== undefined) sh.getRange(item._row, map.Reason + 1).setValue(cls.reason);
+    updated++;
+  }
+  Logger.log('reclassifyFailedPending complete: updated=' + updated + ', errors=' + errors);
+  return { updated: updated, errors: errors };
+}
+
 function dryRunEmailScan() {
   const res = scanAxisEmails_('dry-run', true);
   Logger.log(JSON.stringify(res, null, 2));
@@ -1118,7 +1164,7 @@ function removeEmailTrigger() {
 
 // ===== HTTP ENDPOINTS =====
 function doGet() {
-  return jsonOut_({ ok: true, service: 'panam-api', version: '3.1' });
+  return jsonOut_({ ok: true, service: 'panam-api', version: '3.22' });
 }
 
 function doPost(e) {
